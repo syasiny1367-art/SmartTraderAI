@@ -1,115 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
 <title>SmartTraderAI</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#f3f6fb;font-family:Tahoma,Arial}
-header{padding:25px;background:#101b2d;border-bottom:1px solid #26354b}
-h1{font-size:25px;margin:0;color:#50d6a0}
-main{max-width:760px;margin:auto;padding:20px}
-h3{font-size:16px;color:#c5d0df}
-.markets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button{background:#131e30;color:white;border:1px solid #34445c;border-radius:14px;padding:20px;font-size:16px}
-button.active{border:2px solid #50d6a0;color:#8ef0c2}
-.panel{background:#131e30;border:1px solid #34445c;border-radius:16px;padding:20px;margin-top:20px}
-.frames{display:flex;gap:12px;margin:18px 0}
-.frames button{flex:1}
-#price{font-size:25px;color:#50d6a0;direction:ltr;text-align:right}
-small{color:#91a0b7}
-.notice{color:#91a0b7;font-size:12px;line-height:2;margin-top:20px}
-</style>
-</head>
-<body>
-<header>
-<h1>SMARTTRADER AI</h1>
-<p>داشبورد پایش و تحلیل بازارها</p>
-<div id="status">داده زنده: در حال اتصال...</div>
-</header>
-<main>
-<h3>انتخاب بازار</h3>
-<div class="markets">
-<button class="market active" data-market="gold">🥇 طلا جهانی<br><small>XAU/USD</small></button>
-<button class="market" data-market="forex">💱 فارکس<br><small>جفت‌ارزهای اصلی</small></button>
-<button class="market" data-market="crypto">₿ رمزارز<br><small>ارزهای برتر</small></button>
-<button class="market" data-market="iran">📈 بورس ایران<br><small>سهام منتخب</small></button>
-</div>
-<section class="panel">
-<h2 id="title">تحلیل طلا جهانی</h2>
-<h3>بازه زمانی</h3>
-<div class="frames" id="frames"></div>
-<hr>
-<p>قیمت لحظه‌ای طلا:</p>
-<div id="price">در حال دریافت...</div>
-<p><small>واحد: دلار آمریکا به‌ازای هر اونس</small></p>
-<p><small>آخرین به‌روزرسانی: <span id="updated">—</span></small></p>
-<p class="notice" id="message">قیمت زنده از منبع خارجی دریافت می‌شود.</p>
-</section>
-<p class="notice">
-توجه: این نسخه هنوز موتور تحلیل هوشمند، اندیکاتورها و سیگنال معاملاتی ندارد. قیمت نمایش‌داده‌شده به‌تنهایی مبنای معامله نیست.
-</p>
-</main>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--muted:#91a0b7;--line:#26354b;--accent:#50d6a0}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2d,var(--bg) 50%);color:#f3f6fb;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+header{padding:22px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.brand{font-size:20px;font-weight:bold}.brand span{color:var(--accent)}.sub,small{color:var(--muted);font-size:11px;margin-top:6px}.status{font-size:10px;color:#ffd27a;border:1px solid #735b2b;padding:7px;border-radius:20px}
+main{max-width:760px;margin:auto;padding:18px}.heading{font-size:14px;color:#c5d0df;margin:22px 2px 12px}.markets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.market,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px}.market{padding:15px;text-align:right;color:#eaf0f8;font:inherit}.market b,.market small{display:block}.market.active{border-color:var(--accent)}.panel{padding:17px;margin-top:14px}.panelhead{display:flex;justify-content:space-between;align-items:center}.panel h2{font-size:16px;margin:0}.tag{font-size:10px;color:#ffd27a;background:#382d18;padding:6px 9px;border-radius:20px}.frames{display:flex;gap:8px;margin:16px 0}.frame,.action{border:1px solid var(--line);background:#0d1727;color:#c7d3e2;padding:11px 15px;border-radius:10px;font:inherit}.frame.active{background:#164b3c;color:#8ef0c2;border-color:#327f66}.reading,.notice{font-size:12px;line-height:2;color:var(--muted)}.reading{border-top:1px solid var(--line);padding-top:14px}.reading strong{color:#f0f4fa}.notice{margin-top:14px;padding:13px;border-radius:12px;background:#1c293c}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.action:disabled{opacity:.5}footer{text-align:center;color:#718198;font-size:10px;padding:26px}
+@media(min-width:560px){.markets{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body><header><div><div class="brand">SMART<span>TRADER</span> AI</div><div class="sub">ط¯ط§ط´ط¨ظˆط±ط¯ ظ¾ط§غŒط´ ظˆ طھط­ظ„غŒظ„ ط¨ط§ط²ط§ط±ظ‡ط§</div></div><div class="status">ط¯ط§ط¯ظ‡ ط²ظ†ط¯ظ‡: ظ…طھطµظ„ ظ†غŒط³طھ</div></header>
+<main><div class="heading">ط§ظ†طھط®ط§ط¨ ط¨ط§ط²ط§ط±</div><div class="markets">
+<button class="market active" data-m="gold"><b>ًں¥‡ ط·ظ„ط§ ط¬ظ‡ط§ظ†غŒ</b><small>XAU/USD</small></button>
+<button class="market" data-m="forex"><b>ًں’± ظپط§ط±ع©ط³</b><small>ط¬ظپطھâ€Œط§ط±ط²ظ‡ط§غŒ ط§طµظ„غŒ</small></button>
+<button class="market" data-m="crypto"><b>â‚؟ ط±ظ…ط²ط§ط±ط²</b><small>ط§ط±ط²ظ‡ط§غŒ ط¨ط±طھط±</small></button>
+<button class="market" data-m="iran"><b>ًں“ˆ ط¨ظˆط±ط³ ط§غŒط±ط§ظ†</b><small>ط³ظ‡ط§ظ… ظ…ظ†طھط®ط¨</small></button></div>
+<section class="panel"><div class="panelhead"><h2 id="title">طھط­ظ„غŒظ„ ط·ظ„ط§ ط¬ظ‡ط§ظ†غŒ</h2><span class="tag">ظ†ط³ط®ظ‡ ط¢ط²ظ…ط§غŒط´غŒ</span></div>
+<div class="heading">ط¨ط§ط²ظ‡ ط²ظ…ط§ظ†غŒ</div><div class="frames" id="frames"></div>
+<div class="reading"><strong>ظ‚غŒظ…طھ:</strong> ظ‡ظ†ظˆط² ظ…ظ†ط¨ط¹ ظ‚غŒظ…طھ ط²ظ†ط¯ظ‡ ظ…طھطµظ„ ظ†ط´ط¯ظ‡ ط§ط³طھ.<br><strong>طھط­ظ„غŒظ„:</strong> ظ¾ط³ ط§ط² ط§طھطµط§ظ„ ط¯ط§ط¯ظ‡ ظ…ط¹طھط¨ط± ظپط¹ط§ظ„ ظ…غŒâ€Œط´ظˆط¯.</div>
+<div class="notice" id="note">ط¨ط±ط§غŒ ط·ظ„ط§ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غµ ظˆ غ±غµ ط¯ظ‚غŒظ‚ظ‡â€Œط§غŒ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯. ظ‚غŒظ…طھ غŒط§ ط³غŒع¯ظ†ط§ظ„ ط³ط§ط®طھع¯غŒ ظ†ظ…ط§غŒط´ ط¯ط§ط¯ظ‡ ظ†ظ…غŒâ€Œط´ظˆط¯.</div>
+<div class="actions"><button class="action" disabled>طھط­ظ„غŒظ„ ظ‡ظˆط´ظ…ظ†ط¯ (ط¨ظ‡â€Œط²ظˆط¯غŒ)</button><button class="action" disabled>ظ‡ط´ط¯ط§ط± ظ‚غŒظ…طھ (ط¨ظ‡â€Œط²ظˆط¯غŒ)</button></div></section>
+<div class="notice">âڑ ï¸ڈ ط§غŒظ† ظ†ط³ط®ظ‡ ظپظ‚ط· ظ†ظ…ظˆظ†ظ‡ ط§ظˆظ„غŒظ‡ ط±ط§ط¨ط· ع©ط§ط±ط¨ط±غŒ ط§ط³طھط› ظ‡ظ†ظˆط² API ظ‚غŒظ…طھطŒ ط§ظ†ط¯غŒع©ط§طھظˆط±ظ‡ط§طŒ ظ‡ظˆط´ ظ…طµظ†ظˆط¹غŒ ظˆ ط§ط¬ط±ط§غŒ ط³ظپط§ط±ط´ ظ…طھطµظ„ ظ†ط´ط¯ظ‡â€Œط§ظ†ط¯. ط¨ط±ط§غŒ طھطµظ…غŒظ… ظ…ط¹ط§ظ…ظ„ط§طھغŒ ط§ط³طھظپط§ط¯ظ‡ ظ†ع©ظ†غŒط¯.</div></main><footer>SmartTraderAI آ· ظ†ط³ط®ظ‡ ط§ظˆظ„غŒظ‡</footer>
 <script>
-const markets={
-gold:{title:"تحلیل طلا جهانی",frames:["۵ دقیقه","۱۵ دقیقه"]},
-forex:{title:"تحلیل فارکس",frames:["۵ دقیقه","۱۵ دقیقه"]},
-crypto:{title:"تحلیل رمزارزها",frames:["۱ ساعت","روزانه"]},
-iran:{title:"تحلیل بورس ایران",frames:["۱ ساعت","روزانه"]}
-};
-let selected="gold";
-function showFrames(){
-const box=document.getElementById("frames");
-box.innerHTML="";
-markets[selected].frames.forEach((f,i)=>{
-const b=document.createElement("button");
-b.textContent=f;
-if(i===0)b.classList.add("active");
-b.onclick=()=>{
-box.querySelectorAll("button").forEach(x=>x.classList.remove("active"));
-b.classList.add("active");
-};
-box.appendChild(b);
-});
-}
-async function getGold(){
-if(selected!=="gold")return;
-const status=document.getElementById("status");
-try{
-const r=await fetch("https://api.gold-api.com/price/XAU",{cache:"no-store"});
-if(!r.ok)throw Error("خطای دریافت");
-const d=await r.json();
-if(typeof d.price!=="number")throw Error("داده نامعتبر");
-document.getElementById("price").textContent=
-new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(d.price)+" USD";
-document.getElementById("updated").textContent=
-d.updatedAt?new Date(d.updatedAt).toLocaleString("fa-IR"):"نامشخص";
-status.textContent="داده زنده: متصل";
-status.style.color="#50d6a0";
-}catch(e){
-document.getElementById("price").textContent="قیمت دریافت نشد";
-status.textContent="اتصال برقرار نشد";
-}
-}
-document.querySelectorAll(".market").forEach(b=>{
-b.onclick=()=>{
-selected=b.dataset.market;
-document.querySelectorAll(".market").forEach(x=>x.classList.toggle("active",x===b));
-document.getElementById("title").textContent=markets[selected].title;
-document.getElementById("message").textContent=
-selected==="gold"?"قیمت طلا از منبع خارجی دریافت می‌شود.":"اتصال داده این بازار هنوز انجام نشده است.";
-showFrames();
-if(selected==="gold")getGold();
-else{
-document.getElementById("price").textContent="هنوز متصل نشده";
-document.getElementById("updated").textContent="—";
-}
-};
-});
-showFrames();
-getGold();
-setInterval(getGold,30000);
-</script>
-</body>
-</html>
+const cfg={gold:{t:'طھط­ظ„غŒظ„ ط·ظ„ط§ ط¬ظ‡ط§ظ†غŒ',f:['5','15'],n:'ط¨ط±ط§غŒ ط·ظ„ط§ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غµ ظˆ غ±غµ ط¯ظ‚غŒظ‚ظ‡â€Œط§غŒ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'},forex:{t:'طھط­ظ„غŒظ„ ط¨ط§ط²ط§ط± ظپط§ط±ع©ط³',f:['5','15'],n:'ط¨ط±ط§غŒ ط¬ظپطھâ€Œط§ط±ط²ظ‡ط§غŒ ط§طµظ„غŒ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غµ ظˆ غ±غµ ط¯ظ‚غŒظ‚ظ‡â€Œط§غŒ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'},crypto:{t:'طھط­ظ„غŒظ„ ط±ظ…ط²ط§ط±ط²ظ‡ط§',f:['1h','1d'],n:'ط¨ط±ط§غŒ ط±ظ…ط²ط§ط±ط²ظ‡ط§ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غŒع©â€Œط³ط§ط¹طھظ‡ ظˆ ط±ظˆط²ط§ظ†ظ‡ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'},iran:{t:'طھط­ظ„غŒظ„ ط¨ظˆط±ط³ ط§غŒط±ط§ظ†',f:['1h','1d'],n:'ط¨ط±ط§غŒ ط³ظ‡ط§ظ… ط¨ظˆط±ط³ ط§غŒط±ط§ظ† ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غŒع©â€Œط³ط§ط¹طھظ‡ ظˆ ط±ظˆط²ط§ظ†ظ‡ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'}};
+let current='gold';function frames(){let el=document.getElementById('frames');el.innerHTML='';cfg[current].f.forEach((f,i)=>{let b=document.createElement('button');b.className='frame'+(!i?' active':'');b.textContent=({'5':'غµ ط¯ظ‚غŒظ‚ظ‡','15':'غ±غµ ط¯ظ‚غŒظ‚ظ‡','1h':'غ± ط³ط§ط¹طھ','1d':'ط±ظˆط²ط§ظ†ظ‡'})[f];b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active')};el.appendChild(b)})}
+document.querySelectorAll('.market').forEach(b=>b.onclick=()=>{current=b.dataset.m;document.querySelectorAll('.market').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('title').textContent=cfg[current].t;document.getElementById('note').textContent=cfg[current].n;frames()});frames();
+</script></body></html>
