@@ -99,7 +99,7 @@ document.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',(
 function panChart(key,direction){
  const v=chartViews[key],n=key==='price'?bars.length:Math.max(0,bars.length-14);
  if(!n)return;
- const count=Math.max(12,Math.min(n,v.count||100)),current=Math.max(count,Math.min(n,v.end||n));
+ const count=Math.max(12,Math.min(n,v.count||100)),current=Math.max(count,Math.min(n+count,v.end||n));
  const shift=Math.max(1,Math.round(count*.2));
  v.count=count;v.end=Math.max(count,Math.min(n+count,current+(direction==='left'?-shift:shift)));
  if(key==='price')draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);else drawRSI(bars);
