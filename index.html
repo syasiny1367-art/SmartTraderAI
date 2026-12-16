@@ -24,6 +24,27 @@ function ATR(a,p=14){if(a.length<p+1)return null;let tr=[];for(let i=1;i<a.lengt
 function RSI(a){if(a.length<15)return null;let g=0,l=0;for(let i=1;i<=14;i++){let d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=14;l/=14;for(let i=15;i<a.length;i++){let d=a[i]-a[i-1];g=(g*13+Math.max(d,0))/14;l=(l*13+Math.max(-d,0))/14}return l===0?100:100-100/(1+g/l)}
 function swings(a){let h=[],l=[];for(let i=2;i<a.length-2;i++){if(a[i].h>a[i-1].h&&a[i].h>a[i-2].h&&a[i].h>a[i+1].h&&a[i].h>a[i+2].h)h.push({i,v:a[i].h});if(a[i].l<a[i-1].l&&a[i].l<a[i-2].l&&a[i].l<a[i+1].l&&a[i].l<a[i+2].l)l.push({i,v:a[i].l})}return{h,l}}
 function patterns(a,p){let out=[],H=p.h.slice(-4),L=p.l.slice(-4),near=(x,y)=>Math.abs(x-y)/Math.max(Math.abs(x),1)<.015;if(H.length>1&&near(H.at(-1).v,H.at(-2).v))out.push(['سقف دوقلو / M','دو سقف هم‌سطح؛ شکست خط گردن و حجم باید تأیید شود.']);if(L.length>1&&near(L.at(-1).v,L.at(-2).v))out.push(['کف دوقلو / W','دو کف هم‌سطح؛ شکست خط گردن و حجم باید تأیید شود.']);if(H.length>=3&&H.at(-2).v>H.at(-3).v&&H.at(-2).v>H.at(-1).v&&near(H.at(-3).v,H.at(-1).v))out.push(['سر و شانه احتمالی','قله میانی بلندتر است؛ شکست خط گردن هنوز لازم است.']);if(L.length>=3&&L.at(-2).v<L.at(-3).v&&L.at(-2).v<L.at(-1).v&&near(L.at(-3).v,L.at(-1).v))out.push(['سر و شانه معکوس احتمالی','دره میانی عمیق‌تر است؛ شکست خط گردن بررسی شود.']);if(H.length>=3&&L.length>=3&&H.at(-1).v<H.at(-2).v&&L.at(-1).v>L.at(-2).v)out.push(['مثلث جمع‌شونده','سقف پایین‌تر و کف بالاتر؛ جهت شکست نامشخص است.']);if(H.length>=2&&L.length>=2&&near(H.at(-1).v,H.at(-2).v)&&L.at(-1).v>L.at(-2).v)out.push(['مثلث افزایشی','مقاومت تقریباً افقی و کف بالاتر.']);if(H.length>=2&&L.length>=2&&near(L.at(-1).v,L.at(-2).v)&&H.at(-1).v<H.at(-2).v)out.push(['مثلث کاهشی','حمایت تقریباً افقی و سقف پایین‌تر.']);return out.length?out:[['الگوی کلاسیک تأییدشده یافت نشد','برای جلوگیری از سیگنال کاذب، الگویی گزارش نشد.']]}
+function divergencePairs(a){
+ const c=a.map(v=>v.c),p=swings(a),out=[];
+ const add=(arr,type)=>{
+  if(arr.length<2)return;
+  const u=arr.at(-2),v=arr.at(-1);if(v.i-u.i<5)return;
+  const ru=RSI(c.slice(0,u.i+1)),rv=RSI(c.slice(0,v.i+1));
+  if(!Number.isFinite(ru)||!Number.isFinite(rv))return;
+  let kind='';
+  if(type==='high'){
+   if(v.v>u.v&&rv<ru-3)kind='واگرایی منفی معمولی';
+   else if(v.v<u.v&&rv>ru+3)kind='واگرایی منفی پنهان';
+  }else{
+   if(v.v<u.v&&rv>ru+3)kind='واگرایی مثبت معمولی';
+   else if(v.v>u.v&&rv<ru-3)kind='واگرایی مثبت پنهان';
+  }
+  if(kind)out.push({u,v,ru,rv,kind,type});
+ };
+ add(p.h,'high');add(p.l,'low');
+ return out;
+}
+
 function draw(a,z=null,trades=[]){
  let c=$('chart'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
  c.width=Math.max(1,w*d);c.height=Math.max(1,h*d);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
@@ -39,6 +60,17 @@ function draw(a,z=null,trades=[]){
   x.beginPath();x.moveTo(xx,py(v.h));x.lineTo(xx,py(v.l));x.stroke();
   const top=py(Math.max(v.o,v.c)),bottom=py(Math.min(v.o,v.c)),bodyH=Math.max(1,bottom-top);
   x.fillRect(xx-cw/2,top,cw,bodyH);
+ });
+ // Draw confirmed regular/hidden RSI divergence between the latest two pivots.
+ const divs=divergencePairs(a),startIdx=a.length-visible.length;
+ divs.forEach(q=>{
+  const i1=q.u.i-startIdx,i2=q.v.i-startIdx;if(i1<0||i2<0||i1>=visible.length||i2>=visible.length)return;
+  const color=q.kind.includes('مثبت')?'#34d399':'#fb7185';
+  const x1=px(i1)+step/2,x2=px(i2)+step/2,y1=py(q.u.v),y2=py(q.v.v);
+  x.save();x.strokeStyle=color;x.fillStyle=color;x.lineWidth=2;x.setLineDash([5,3]);
+  x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.setLineDash([]);
+  [[x1,y1],[x2,y2]].forEach(([xx,yy])=>{x.beginPath();x.arc(xx,yy,3,0,Math.PI*2);x.fill()});
+  x.font='10px Tahoma';x.textAlign='center';x.fillText(q.kind,x2,Math.max(12,y2-8));x.restore();
  });
  x.lineWidth=1;
  // Backtest entry/exit markers use original candle indexes.
@@ -89,6 +121,19 @@ function drawRSI(a){
   const zone=current<=30?'اشباع فروش · محدوده بررسی خرید':current>=80?'اشباع خرید · محدوده بررسی فروش':'محدوده میانی';
   $('rsiCurrent').textContent='RSI: '+current.toFixed(1)+' · '+zone;
  }
+ // Match divergence pivot connectors to the same candle positions on the RSI panel.
+ const allDivs=divergencePairs(a),first=a.length-visible.length;
+ allDivs.forEach(q=>{
+  const i1=q.u.i-first-14,i2=q.v.i-first-14;
+  const x1=pad.l+(i1-(14>first?14-first:0))*step;
+  const x2=pad.l+(i2-(14>first?14-first:0))*step;
+  if(q.u.i<Math.max(first,14)||q.v.i>=a.length||x1<pad.l||x2>w-pad.r)return;
+  const color=q.kind.includes('مثبت')?'#34d399':'#fb7185';
+  ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,3]);
+  ctx.beginPath();ctx.moveTo(x1,py(q.ru));ctx.lineTo(x2,py(q.rv));ctx.stroke();ctx.setLineDash([]);
+  [[x1,py(q.ru)],[x2,py(q.rv)]].forEach(([xx,yy])=>{ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fill()});
+  ctx.restore();
+ });
  ctx.restore();
 }
 
