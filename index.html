@@ -85,9 +85,16 @@ function viewSlice(items,key){
 function zoomChart(key,action,factor=1.35){
  const v=chartViews[key],n=key==='price'?bars.length:Math.max(0,bars.length-14);
  if(!n)return;
+ const oldCount=Math.max(12,Math.min(n,v.count||100));
+ const anchorEnd=Math.max(oldCount,Math.min(n,v.end||n));
  if(action==='reset'){v.count=Math.min(100,n);v.end=n}
- else if(action==='in'){const next=Math.max(12,Math.round(v.count/factor));v.count=next;v.end=Math.max(next,Math.min(n,v.end||n))}
- else if(action==='out'){v.count=Math.min(n,Math.round(v.count*factor));v.end=n}
+ else{
+  const next=action==='in'?Math.max(12,Math.round(oldCount/factor)):Math.min(n,Math.round(oldCount*factor));
+  // Keep the latest visible candle fixed at the chart's center while zooming.
+  // This prevents zoom-out from jumping back to the beginning/latest edge.
+  v.count=next;
+  v.end=Math.max(next,Math.min(n,anchorEnd));
+ }
  if(key==='price')draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
  else drawRSI(bars);
 }
