@@ -182,8 +182,8 @@ function draw(a,z=null,trades=[]){
  if(!a.length){x.fillText('نمودار پس از بارگذاری داده نمایش داده می‌شود',10,h/2);return}
  const windowed=viewSlice(a,'price'),visible=windowed.items,startIdx=windowed.start;if(!visible.length)return;const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h));
  const last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad,range=hi-lo||1;
- const py=v=>h-12-(v-lo)/range*(h-24),px=i=>i*w/visible.length;
- const step=w/visible.length,cw=Math.max(2,Math.min(9,step*.62));
+ const plotW=w*.52,py=v=>h-12-(v-lo)/range*(h-24),px=i=>i*plotW/visible.length;
+ const step=plotW/visible.length,cw=Math.max(2,Math.min(9,step*.62));
  visible.forEach((v,i)=>{const xx=px(i)+step/2,up=v.c>=v.o;
   x.strokeStyle=up?'#4cdaa0':'#ff7777';x.fillStyle=x.strokeStyle;
   x.beginPath();x.moveTo(xx,py(v.h));x.lineTo(xx,py(v.l));x.stroke();
@@ -249,7 +249,7 @@ function drawRSI(a){
  const c=$('rsiChart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
  c.width=Math.max(1,w*d);c.height=Math.max(1,h*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
  ctx.font='10px Tahoma';ctx.fillStyle='#9aabc2';ctx.strokeStyle='#293a52';
- const pad={t:9,b:15,l:25,r:8},top=pad.t,bottom=h-pad.b,plotH=bottom-top,plotW=w-pad.l-pad.r;
+ const pad={t:9,b:15,l:25,r:8},top=pad.t,bottom=h-pad.b,plotH=bottom-top,plotW=(w-pad.l-pad.r)*.52;
  const py=v=>bottom-(v/100)*plotH;
  // Highlight the user's preferred RSI signal zones.
  ctx.fillStyle='rgba(76,218,160,.09)';ctx.fillRect(pad.l,py(30),plotW,py(10)-py(30));
