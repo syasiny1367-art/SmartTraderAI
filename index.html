@@ -4,7 +4,13 @@
 <div class="st">انتخاب بازار</div><div class="markets"><button class="market active" data-m="gold">🥇 طلا جهانی<small>XAU/USD · اسکالپ</small></button><button class="market" data-m="forex">💱 فارکس<small>جفت‌ارزهای اصلی</small></button><button class="market" data-m="crypto">₿ رمزارزها<small>۵۰ رمزارز برتر</small></button><button class="market" data-m="iran">📈 بورس ایران<small>سهام، شاخص و کدال</small></button></div>
 <section class="panel"><div class="top"><h2 id="title">تحلیل طلا جهانی</h2><span class="pill" id="badge">بدون داده معتبر</span></div><div class="st">نماد و بازه زمانی</div><div class="row"><select id="symbol"></select><div class="frames" id="frames"></div></div><div class="price"><span style="font-size:10px;color:var(--muted)">آخرین قیمت معتبر</span><strong id="price">—</strong><div id="priceNote" class="note">برای تحلیل، داده کندلی معتبر لازم است.</div></div>
 <div class="metrics"><div class="metric"><span>RSI (14)</span><b id="rsi">—</b></div><div class="metric"><span>MACD</span><b id="macd">—</b></div><div class="metric"><span>EMA 20 / 50</span><b id="ema">—</b></div><div class="metric"><span>روند بازار</span><b id="trend">نامشخص</b></div><div class="metric"><span>واگرایی RSI</span><b id="div">—</b></div><div class="metric"><span>ساختار بازار</span><b id="structure">—</b></div><div class="metric"><span>نقدینگی</span><b id="liquidity">—</b></div><div class="metric"><span>سیگنال</span><b id="signal">بدون سیگنال</b></div></div><div class="chart"><canvas id="chart"></canvas></div><div class="st">الگوهای نموداری و تأییدیه‌ها</div><div id="patterns" class="patterns"><div class="pattern">پس از ورود کندل‌ها، تشخیص الگوها فعال می‌شود.</div></div>
-<div class="note" id="rules">قواعد RSI شما: خرید در محدوده ۱۰ تا ۳۰ و فروش در محدوده ۸۰ تا ۱۰۰؛ صدور سیگنال نیازمند تأیید روند و ساختار نیز هست.</div><div class="row"><button id="load">بارگذاری فایل کندل JSON/CSV</button><button id="refresh">بررسی اتصال داده</button><input id="file" type="file" accept=".json,.csv" hidden></div><div class="note" id="source">داده ساختگی نمایش داده نمی‌شود. منبع زنده هر بازار هنوز باید پیکربندی شود. برای آزمایش موتور، فایل JSON یا CSV با ستون‌های open/high/low/close یا o/h/l/c و حداقل ۵۵ کندل وارد کنید.</div></section>
+<div class="note" id="rules">قواعد RSI شما: خرید در محدوده ۱۰ تا ۳۰ و فروش در محدوده ۸۰ تا ۱۰۰؛ صدور سیگنال نیازمند تأیید روند و ساختار نیز هست.</div><div class="row"><button id="load">بارگذاری فایل کندل JSON/CSV</button><button id="refresh">بررسی اتصال داده</button><input id="file" type="file" accept=".json,.csv" hidden></div><div class="note" id="source">داده ساختگی نمایش داده نمی‌شود. منبع زنده هر بازار هنوز باید پیکربندی شود. برای آزمایش موتور، فایل JSON یا CSV با ستون‌های open/high/low/close یا o/h/l/c و حداقل ۵۵ کندل وارد کنید.</div><section class="panel" id="backtestPanel">
+<div class="top"><h2>بک‌تست واقعی با حد سود و حد ضرر</h2><span class="pill">آزمایشی · بدون سفارش واقعی</span></div>
+<div class="note">بک‌تست روی کندل‌های تاریخی بارگذاری‌شده یا دریافت‌شده اجرا می‌شود. ورود در کندل بعد از تأیید سیگنال انجام می‌شود؛ اگر حد سود و ضرر در یک کندل لمس شوند، برای محافظه‌کاری حد ضرر اول فرض می‌شود.</div>
+<div class="row"><label style="font-size:11px">حد ضرر (فاصله قیمتی)<br><input id="btSL" type="number" min="0.000001" step="any" value="10" style="width:100%;margin-top:5px"></label><label style="font-size:11px">حد سود (فاصله قیمتی)<br><input id="btTP" type="number" min="0.000001" step="any" value="10" style="width:100%;margin-top:5px"></label><label style="font-size:11px">کارمزد هر معامله (واحد قیمت)<br><input id="btFee" type="number" min="0" step="any" value="0" style="width:100%;margin-top:5px"></label></div>
+<div class="row"><button id="runBT">اجرای بک‌تست روی داده‌های بارگذاری‌شده</button></div>
+<div class="metrics"><div class="metric"><span>تعداد معاملات</span><b id="btCount">—</b></div><div class="metric"><span>وین‌ریت</span><b id="btWin">—</b></div><div class="metric"><span>سود / زیان خالص</span><b id="btNet">—</b></div><div class="metric"><span>حداکثر افت سرمایه (واحد)</span><b id="btDD">—</b></div></div><div class="note" id="btReport">ابتدا داده تاریخی کندلی بارگذاری کن؛ حداقل ۱۰۰ کندل برای ارزیابی اولیه توصیه می‌شود. این بک‌تست تضمین‌کننده عملکرد آینده نیست.</div>
+</section>
 <section class="panel" id="iranPanel" hidden><div class="top"><h2>داشبورد بورس ایران</h2><span class="pill">ماژول توسعه</span></div><div class="metrics"><div class="metric"><span>ارزش دلاری بورس</span><b>نیازمند داده بازار</b></div><div class="metric"><span>قیمت سهم نسبت به دلار</span><b>نیازمند داده سهم و ارز</b></div><div class="metric"><span>دلار آزاد</span><b>منبع متصل نیست</b></div><div class="metric"><span>دلار توافقی</span><b>منبع متصل نیست</b></div></div><div class="note">مقایسه هم‌زمان دلار آزاد و توافقی، ارزش دلاری بازار و سهام، و پایش اطلاعیه‌های کدال در این ماژول پیش‌بینی شده است؛ تا اتصال منابع رسمی عدد یا خبر ساختگی نمایش داده نمی‌شود.</div></section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
 <script>
 const C={gold:{title:'تحلیل طلا جهانی',s:['XAUUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},forex:{title:'تحلیل فارکس',s:['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},crypto:{title:'تحلیل رمزارزها',s:['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT'],f:[['1h','۱ ساعته'],['1d','روزانه']]},iran:{title:'تحلیل بورس ایران',s:['شاخص کل','شاخص هم‌وزن','نماد دلخواه'],f:[['1h','۱ ساعته'],['1d','روزانه']]}};let market='gold',tf='5m',bars=[];const $=x=>document.getElementById(x);
@@ -21,4 +27,53 @@ function analyze(a){let c=a.map(v=>v.c),r=RSI(c),e20=EMA(c,20),e50=EMA(c,50),m=E
 function show(a){if(a.length<55)throw Error('حداقل ۵۵ کندل معتبر لازم است.');let z=analyze(a);bars=a;$('price').textContent=a.at(-1).c.toLocaleString('en-US',{maximumFractionDigits:6});$('rsi').textContent=z.r.toFixed(1);$('macd').textContent=z.m.toFixed(5);$('ema').textContent=z.e20.toFixed(4)+' / '+z.e50.toFixed(4);$('trend').textContent=z.trend;$('div').textContent=z.div;$('structure').textContent=z.structure;$('liquidity').textContent=z.liq;$('signal').textContent=z.sig;$('badge').textContent='تحلیل داده ورودی';$('priceNote').textContent=a.length+' کندل پردازش شد · '+$('symbol').value+' · '+tf;$('patterns').replaceChildren(...z.pats.map(([t,d])=>{let n=document.createElement('div');n.className='pattern';let b=document.createElement('b');b.textContent=t;n.append(b,document.createElement('br'),d);return n}));draw(a);$('status').textContent='● داده فایل دریافت شد'}
 function normalize(d){let a=Array.isArray(d)?d:(d.candles||d.points||d.data||[]);return a.map(v=>({o:+(v.o??v.open??v.c??v.close),h:+(v.h??v.high??v.c??v.close),l:+(v.l??v.low??v.c??v.close),c:+(v.c??v.close)})).filter(v=>[v.o,v.h,v.l,v.c].every(Number.isFinite)&&v.h>=v.l&&v.c>0)}
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>$('priceNote').textContent='اتصال زنده این بازار هنوز پیکربندی نشده؛ برای تحلیل فعلی فایل کندل وارد کنید.';$('symbol').onchange=reset;select('gold');
+
+async function loadLiveCrypto(){
+ if(market!=='crypto') { $('priceNote').textContent='اتصال زنده فعلاً فقط برای بازار رمزارزهای پشتیبانی‌شده در Binance فعال است. برای طلا، فارکس و بورس باید منبع جداگانه تنظیم شود.'; return; }
+ const symbol=$('symbol').value, interval=tf;
+ $('status').textContent='● دریافت کندل‌های Binance…';
+ try{
+  const url='https://data-api.binance.vision/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit=500';
+  const res=await fetch(url); if(!res.ok) throw Error('HTTP '+res.status);
+  const rows=await res.json(); const a=rows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));
+  if(a.length<55) throw Error('تعداد کندل کافی نیست');
+  show(a); $('priceNote').textContent='داده عمومی Binance · '+a.length+' کندل · آخرین کندل ممکن است هنوز در حال تشکیل باشد.';
+  $('source').textContent='منبع داده: Binance public market-data API. داده فقط برای تحلیل است و به حساب معاملاتی یا سفارش‌گذاری متصل نیست.';
+ }catch(e){$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}
+}
+function runBacktest(){
+ if(!bars||bars.length<100){$('btReport').textContent='داده کافی نیست؛ حداقل ۱۰۰ کندل بارگذاری یا دریافت کن.';return}
+ const sl=Number($('btSL').value),tp=Number($('btTP').value),fee=Number($('btFee').value);
+ if(!(sl>0&&tp>0&&fee>=0)){ $('btReport').textContent='مقادیر حد سود و حد ضرر باید بزرگ‌تر از صفر و کارمزد نامنفی باشد.';return}
+ let trades=[],position=null,equity=0,peak=0,maxDD=0;
+ for(let i=60;i<bars.length-1;i++){
+  const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50);
+  if(position){
+   const b=bars[i]; let exit=null,reason='';
+   if(position.side==='BUY'){
+    const hitSL=b.l<=position.sl,hitTP=b.h>=position.tp;
+    if(hitSL){exit=position.sl;reason=hitTP?'حد ضرر (هر دو سطح در یک کندل؛ فرض محافظه‌کارانه)':'حد ضرر'}
+    else if(hitTP){exit=position.tp;reason='حد سود'}
+   }else{
+    const hitSL=b.h>=position.sl,hitTP=b.l<=position.tp;
+    if(hitSL){exit=position.sl;reason=hitTP?'حد ضرر (هر دو سطح در یک کندل؛ فرض محافظه‌کارانه)':'حد ضرر'}
+    else if(hitTP){exit=position.tp;reason='حد سود'}
+   }
+   if(exit!==null){let pnl=(position.side==='BUY'?exit-position.entry:position.entry-exit)-fee;trades.push({side:position.side,pnl,reason});equity+=pnl;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak-equity);position=null}
+  }
+  if(!position){
+   const prev=RSI(bars.slice(0,i).map(x=>x.c));
+   let side=null;
+   if(prev!==null&&r!==null&&r>=10&&r<=30&&e20>e50&&bars[i].c>e20)side='BUY';
+   if(prev!==null&&r!==null&&r>=80&&r<=100&&e20<e50&&bars[i].c<e20)side='SELL';
+   if(side){const entry=bars[i+1].o;position={side,entry,sl:side==='BUY'?entry-sl:entry+sl,tp:side==='BUY'?entry+tp:entry-tp}}
+  }
+ }
+ const wins=trades.filter(t=>t.pnl>0).length,loss=trades.length-wins,net=trades.reduce((s,t)=>s+t.pnl,0),wr=trades.length?100*wins/trades.length:0;
+ $('btCount').textContent=trades.length;$('btWin').textContent=trades.length?wr.toFixed(1)+'٪':'—';$('btNet').textContent=trades.length?net.toFixed(2):'—';$('btDD').textContent=trades.length?maxDD.toFixed(2):'—';
+ $('btReport').textContent=trades.length?'برد: '+wins+' · باخت: '+loss+' · حد سود/ضرر: '+tp+' / '+sl+' واحد قیمت · کارمزد کسرشده: '+fee+' برای هر معامله. '+(trades.some(t=>t.reason.includes('هر دو'))?'برخی کندل‌ها هر دو سطح را لمس کرده‌اند و با فرض محافظه‌کارانه حد ضرر حساب شده‌اند.':''):'با این قواعد در داده انتخاب‌شده معامله‌ای ایجاد نشد. این به معنی سودآوری یا زیان‌دهی قطعی استراتژی نیست.';
+}
+$('runBT').onclick=runBacktest;
+$('refresh').onclick=loadLiveCrypto;
+
 </script></body></html>
