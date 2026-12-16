@@ -23,7 +23,31 @@ function EMA(a,p){if(a.length<p)return null;let v=a.slice(0,p).reduce((x,y)=>x+y
 function ATR(a,p=14){if(a.length<p+1)return null;let tr=[];for(let i=1;i<a.length;i++){let b=a[i],prev=a[i-1];tr.push(Math.max(b.h-b.l,Math.abs(b.h-prev.c),Math.abs(b.l-prev.c)))}let v=tr.slice(0,p).reduce((x,y)=>x+y,0)/p;for(let i=p;i<tr.length;i++)v=(v*(p-1)+tr[i])/p;return v}
 function RSI(a){if(a.length<15)return null;let g=0,l=0;for(let i=1;i<=14;i++){let d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=14;l/=14;for(let i=15;i<a.length;i++){let d=a[i]-a[i-1];g=(g*13+Math.max(d,0))/14;l=(l*13+Math.max(-d,0))/14}return l===0?100:100-100/(1+g/l)}
 function swings(a){let h=[],l=[];for(let i=2;i<a.length-2;i++){if(a[i].h>a[i-1].h&&a[i].h>a[i-2].h&&a[i].h>a[i+1].h&&a[i].h>a[i+2].h)h.push({i,v:a[i].h});if(a[i].l<a[i-1].l&&a[i].l<a[i-2].l&&a[i].l<a[i+1].l&&a[i].l<a[i+2].l)l.push({i,v:a[i].l})}return{h,l}}
-function patterns(a,p){let out=[],H=p.h.slice(-4),L=p.l.slice(-4),near=(x,y)=>Math.abs(x-y)/Math.max(Math.abs(x),1)<.015;if(H.length>1&&near(H.at(-1).v,H.at(-2).v))out.push(['سقف دوقلو / M','دو سقف هم‌سطح؛ شکست خط گردن و حجم باید تأیید شود.']);if(L.length>1&&near(L.at(-1).v,L.at(-2).v))out.push(['کف دوقلو / W','دو کف هم‌سطح؛ شکست خط گردن و حجم باید تأیید شود.']);if(H.length>=3&&H.at(-2).v>H.at(-3).v&&H.at(-2).v>H.at(-1).v&&near(H.at(-3).v,H.at(-1).v))out.push(['سر و شانه احتمالی','قله میانی بلندتر است؛ شکست خط گردن هنوز لازم است.']);if(L.length>=3&&L.at(-2).v<L.at(-3).v&&L.at(-2).v<L.at(-1).v&&near(L.at(-3).v,L.at(-1).v))out.push(['سر و شانه معکوس احتمالی','دره میانی عمیق‌تر است؛ شکست خط گردن بررسی شود.']);if(H.length>=3&&L.length>=3&&H.at(-1).v<H.at(-2).v&&L.at(-1).v>L.at(-2).v)out.push(['مثلث جمع‌شونده','سقف پایین‌تر و کف بالاتر؛ جهت شکست نامشخص است.']);if(H.length>=2&&L.length>=2&&near(H.at(-1).v,H.at(-2).v)&&L.at(-1).v>L.at(-2).v)out.push(['مثلث افزایشی','مقاومت تقریباً افقی و کف بالاتر.']);if(H.length>=2&&L.length>=2&&near(L.at(-1).v,L.at(-2).v)&&H.at(-1).v<H.at(-2).v)out.push(['مثلث کاهشی','حمایت تقریباً افقی و سقف پایین‌تر.']);return out.length?out:[['الگوی کلاسیک تأییدشده یافت نشد','برای جلوگیری از سیگنال کاذب، الگویی گزارش نشد.']]}
+
+function fitPivotLine(points){
+ if(points.length<3)return null;
+ const n=points.length,mx=points.reduce((v,p)=>v+p.i,0)/n,my=points.reduce((v,p)=>v+p.v,0)/n;
+ let num=0,den=0;for(const p of points){num+=(p.i-mx)*(p.v-my);den+=(p.i-mx)**2}
+ if(!den)return null;const slope=num/den,intercept=my-slope*mx;
+ const errors=points.map(p=>Math.abs(p.v-(slope*p.i+intercept)));
+ const scale=Math.max(...points.map(p=>p.v))-Math.min(...points.map(p=>p.v))||Math.abs(my)*.001;
+ return{slope,intercept,error:errors.reduce((a,b)=>a+b,0)/n/scale};
+}
+function detectChannel(a,p=swings(a)){
+ const highs=p.h.slice(-4),lows=p.l.slice(-4);if(highs.length<3||lows.length<3)return null;
+ const upper=fitPivotLine(highs),lower=fitPivotLine(lows);if(!upper||!lower)return null;
+ const mid=(upper.slope+lower.slope)/2,den=Math.max(Math.abs(upper.slope),Math.abs(lower.slope),Math.abs(mid)*.25,Math.abs(a.at(-1).c)*1e-7);
+ const parallel=Math.abs(upper.slope-lower.slope)/den;
+ const sample=[Math.max(highs[0].i,lows[0].i),Math.min(a.length-1,Math.max(highs.at(-1).i,lows.at(-1).i))];
+ const gaps=sample.map(i=>(upper.slope*i+upper.intercept)-(lower.slope*i+lower.intercept));
+ if(parallel>.38||gaps.some(g=>g<=0)||upper.error>.32||lower.error>.32)return null;
+ const slopeFloor=Math.max(Math.abs(a.at(-1).c)*0.000015, (Math.max(...a.slice(-60).map(v=>v.h))-Math.min(...a.slice(-60).map(v=>v.l)))/Math.min(60,a.length)*.012);
+ if(mid>slopeFloor)return{type:'up',label:'کانال صعودی',upper,lower,parallel};
+ if(mid< -slopeFloor)return{type:'down',label:'کانال نزولی',upper,lower,parallel};
+ return null;
+}
+
+function patterns(a,p){let out=[],H=p.h.slice(-4),L=p.l.slice(-4),channel=detectChannel(a,p),near=(x,y)=>Math.abs(x-y)/Math.max(Math.abs(x),1)<.015;if(H.length>1&&near(H.at(-1).v,H.at(-2).v))out.push(['سقف دوقلو / M','دو سقف هم‌سطح؛ شکست خط گردن و حجم باید تأیید شود.']);if(L.length>1&&near(L.at(-1).v,L.at(-2).v))out.push(['کف دوقلو / W','دو کف هم‌سطح؛ شکست خط گردن و حجم باید تأیید شود.']);if(H.length>=3&&H.at(-2).v>H.at(-3).v&&H.at(-2).v>H.at(-1).v&&near(H.at(-3).v,H.at(-1).v))out.push(['سر و شانه احتمالی','قله میانی بلندتر است؛ شکست خط گردن هنوز لازم است.']);if(L.length>=3&&L.at(-2).v<L.at(-3).v&&L.at(-2).v<L.at(-1).v&&near(L.at(-3).v,L.at(-1).v))out.push(['سر و شانه معکوس احتمالی','دره میانی عمیق‌تر است؛ شکست خط گردن بررسی شود.']);if(H.length>=3&&L.length>=3&&H.at(-1).v<H.at(-2).v&&L.at(-1).v>L.at(-2).v)out.push(['مثلث جمع‌شونده','سقف پایین‌تر و کف بالاتر؛ جهت شکست نامشخص است.']);if(H.length>=2&&L.length>=2&&near(H.at(-1).v,H.at(-2).v)&&L.at(-1).v>L.at(-2).v)out.push(['مثلث افزایشی','مقاومت تقریباً افقی و کف بالاتر.']);if(H.length>=2&&L.length>=2&&near(L.at(-1).v,L.at(-2).v)&&H.at(-1).v<H.at(-2).v)out.push(['مثلث کاهشی','حمایت تقریباً افقی و سقف پایین‌تر.']);if(channel)out.push([channel.label,'خط روند بالا و پایین با شیب هم‌جهت و تقریباً موازی شناسایی شد؛ شکست معتبر یکی از مرزها برای تأیید خروج از کانال لازم است.']);return out.length?out:[['الگوی کلاسیک تأییدشده یافت نشد','برای جلوگیری از سیگنال کاذب، الگویی گزارش نشد.']]}
 function divergencePairs(a){
  const c=a.map(v=>v.c),p=swings(a),out=[],last=a.at(-1),prev=a.at(-2);
  const e20=EMA(c,20),e50=EMA(c,50),upTrend=e20>e50&&last.c>e20,downTrend=e20<e50&&last.c<e20;
@@ -105,6 +129,22 @@ function draw(a,z=null,trades=[]){
   const top=py(Math.max(v.o,v.c)),bottom=py(Math.min(v.o,v.c)),bodyH=Math.max(1,bottom-top);
   x.fillRect(xx-cw/2,top,cw,bodyH);
  });
+ // Draw detected ascending/descending price channel on the visible candle window.
+ const channel=detectChannel(a);
+ if(channel){
+  const lineY=(line,index)=>line.slope*index+line.intercept;
+  const drawBoundary=(line,color,label)=>{
+   const from=Math.max(0,startIdx),to=Math.min(a.length-1,startIdx+visible.length-1);
+   const y1=lineY(line,from),y2=lineY(line,to);
+   const x1=((from-startIdx)+.5)*step,x2=((to-startIdx)+.5)*step;
+   x.save();x.strokeStyle=color;x.fillStyle=color;x.lineWidth=2;x.setLineDash([7,4]);
+   x.beginPath();x.moveTo(x1,py(y1));x.lineTo(x2,py(y2));x.stroke();x.setLineDash([]);
+   x.font='10px Tahoma';x.textAlign='left';x.fillText(label,Math.max(4,Math.min(w-80,x2-72)),Math.max(12,Math.min(h-18,py(y2)-7)));x.restore();
+  };
+  drawBoundary(channel.upper,'#38bdf8','سقف کانال');
+  drawBoundary(channel.lower,'#f59e0b','کف کانال');
+  x.save();x.fillStyle='#0b1626';x.fillRect(6,h-38,118,16);x.fillStyle='#e2e8f0';x.textAlign='left';x.fillText(channel.label,11,h-26);x.restore();
+ }
  // Draw confirmed regular/hidden RSI divergence between the latest two pivots.
  const divs=divergencePairs(a);
  divs.forEach(q=>{
