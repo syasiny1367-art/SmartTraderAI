@@ -110,7 +110,7 @@ function enableChartGestures(key,element){
  const total=()=>key==='price'?bars.length:Math.max(0,bars.length-14);
  element.addEventListener('wheel',e=>{if(!bars.length||e.target.closest('.zoom-tools'))return;e.preventDefault();zoomChart(key,e.deltaY<0?'in':'out')},{passive:false});
  element.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.zoom-tools')||!bars.length)return;
+  if(e.target.closest('.zoom-tools')||!bars.length||(key==='price'&&manualChannelMode))return;
   e.preventDefault();
   try{element.setPointerCapture(e.pointerId)}catch(_){}
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -161,11 +161,14 @@ $('channelClear').addEventListener('click',()=>{
 $('priceViewport').addEventListener('click',e=>{
  if(!manualChannelMode||e.target.closest('.zoom-tools'))return;
  if(!bars.length)return;
- const rect=$('chart').getBoundingClientRect(),x=Math.max(0,Math.min(rect.width,e.clientX-rect.left)),y=Math.max(0,Math.min(rect.height,e.clientY-rect.top));
+ const rect=$('chart').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
  const win=viewSlice(bars,'price'),visible=win.items;if(!visible.length)return;
- const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h)),last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad,range=hi-lo||1;
- const local=Math.max(0,Math.min(visible.length-1,Math.round(x/Math.max(1,rect.width)*visible.length-.5)));
- const value=hi-(y/Math.max(1,rect.height))*(hi-lo);
+ // Candles occupy the left 52% of the chart so the newest candle sits near screen center.
+ const plotW=rect.width*.52;
+ if(x<0||x>plotW||y<0||y>rect.height){$('channelHint').textContent='برای انتخاب نقطه، روی محدوده کندل‌ها در نیمه چپ نمودار لمس کن.';return}
+ const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h)),last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad;
+ const local=Math.max(0,Math.min(visible.length-1,Math.floor(x/Math.max(1,plotW)*visible.length)));
+ const value=hi-(Math.max(12,Math.min(rect.height-12,y))-12)/Math.max(1,rect.height-24)*(hi-lo);
  manualChannelPoints.push({i:win.start+local,v:value});
  if(manualChannelPoints.length===3){
   if(manualChannelPoints[0].i===manualChannelPoints[1].i){
