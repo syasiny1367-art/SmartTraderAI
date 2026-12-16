@@ -89,8 +89,7 @@ function zoomChart(key,action,factor=1.35){
  if(action==='reset')v.count=Math.min(100,n);
  else if(action==='in')v.count=Math.max(12,Math.round(oldCount/factor));
  else v.count=Math.min(n,Math.round(oldCount*factor));
- // Always anchor zoom to the newest candle. The chart renderer places the
- // right edge of the visible candle window at the horizontal center.
+ // Keep the newest candle at the right edge of the chart on every zoom step.
  v.end=n;
  if(key==='price')draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
  else drawRSI(bars);
@@ -163,12 +162,15 @@ $('priceViewport').addEventListener('click',e=>{
  if(!bars.length)return;
  const rect=$('chart').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
  const win=viewSlice(bars,'price'),visible=win.items;if(!visible.length)return;
- // Candles occupy the left 52% of the chart so the newest candle sits near screen center.
- const plotW=rect.width*.52;
- if(x<0||x>plotW||y<0||y>rect.height){$('channelHint').textContent='برای انتخاب نقطه، روی محدوده کندل‌ها در نیمه چپ نمودار لمس کن.';return}
+ // Candles now span the chart width; the newest candle is at the right edge.
+ const plotW=rect.width-12;
+ if(x<0||x>plotW||y<0||y>rect.height){$('channelHint').textContent='نقطه را روی محدوده کندل‌های نمودار انتخاب کن.';return}
  const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h)),last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad;
  const local=Math.max(0,Math.min(visible.length-1,Math.floor(x/Math.max(1,plotW)*visible.length)));
- const value=hi-(Math.max(12,Math.min(rect.height-12,y))-12)/Math.max(1,rect.height-24)*(hi-lo);
+ // Snap the anchor to the nearer wick extreme of the selected candle.
+ const candle=visible[local],clampedY=Math.max(12,Math.min(rect.height-12,y));
+ const highY=rect.height-12-(candle.h-lo)/(hi-lo)*(rect.height-24),lowY=rect.height-12-(candle.l-lo)/(hi-lo)*(rect.height-24);
+ const value=Math.abs(clampedY-highY)<=Math.abs(clampedY-lowY)?candle.h:candle.l;
  manualChannelPoints.push({i:win.start+local,v:value});
  if(manualChannelPoints.length===3){
   if(manualChannelPoints[0].i===manualChannelPoints[1].i){
@@ -189,7 +191,7 @@ function draw(a,z=null,trades=[]){
  if(!a.length){x.fillText('نمودار پس از بارگذاری داده نمایش داده می‌شود',10,h/2);return}
  const windowed=viewSlice(a,'price'),visible=windowed.items,startIdx=windowed.start;if(!visible.length)return;const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h));
  const last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad,range=hi-lo||1;
- const plotW=w*.52,py=v=>h-12-(v-lo)/range*(h-24),px=i=>i*plotW/visible.length;
+ const plotW=w-12,py=v=>h-12-(v-lo)/range*(h-24),px=i=>i*plotW/visible.length;
  const step=plotW/visible.length,cw=Math.max(2,Math.min(9,step*.62));
  visible.forEach((v,i)=>{const xx=px(i)+step/2,up=v.c>=v.o;
   x.strokeStyle=up?'#4cdaa0':'#ff7777';x.fillStyle=x.strokeStyle;
@@ -197,6 +199,10 @@ function draw(a,z=null,trades=[]){
   const top=py(Math.max(v.o,v.c)),bottom=py(Math.min(v.o,v.c)),bodyH=Math.max(1,bottom-top);
   x.fillRect(xx-cw/2,top,cw,bodyH);
  });
+ // Show in-progress anchor points so each selection is visible immediately.
+ if(manualChannelMode&&manualChannelPoints.length){
+  manualChannelPoints.forEach((p,i)=>{const j=p.i-startIdx;if(j<0||j>=visible.length)return;x.save();x.fillStyle='#f8fafc';x.strokeStyle='#38bdf8';x.lineWidth=2;x.beginPath();x.arc((j+.5)*step,py(p.v),6,0,Math.PI*2);x.fill();x.stroke();x.fillStyle='#0b1626';x.font='9px Tahoma';x.textAlign='center';x.fillText(String(i+1),(j+.5)*step,py(p.v)+3);x.restore()});
+ }
  // Draw only the user's manually selected parallel channel.
  if(manualChannel&&manualChannel.points.length===3){
   const [p1,p2,p3]=manualChannel.points,dx=p2.i-p1.i;
@@ -256,7 +262,7 @@ function drawRSI(a){
  const c=$('rsiChart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
  c.width=Math.max(1,w*d);c.height=Math.max(1,h*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
  ctx.font='10px Tahoma';ctx.fillStyle='#9aabc2';ctx.strokeStyle='#293a52';
- const pad={t:9,b:15,l:25,r:8},top=pad.t,bottom=h-pad.b,plotH=bottom-top,plotW=(w-pad.l-pad.r)*.52;
+ const pad={t:9,b:15,l:25,r:8},top=pad.t,bottom=h-pad.b,plotH=bottom-top,plotW=w-pad.l-pad.r;
  const py=v=>bottom-(v/100)*plotH;
  // Highlight the user's preferred RSI signal zones.
  ctx.fillStyle='rgba(76,218,160,.09)';ctx.fillRect(pad.l,py(30),plotW,py(10)-py(30));
