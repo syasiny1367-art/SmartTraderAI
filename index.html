@@ -4,7 +4,7 @@
 </style></head><body><header><div><div class="brand">SMART<span>TRADER</span> AI</div><div class="sub">پایش و تحلیل هوشمند بازارهای مالی</div></div><div class="status" id="status">● داده: در انتظار</div></header><main>
 <div class="st">انتخاب بازار</div><div class="markets"><button class="market active" data-m="gold">🥇 طلا جهانی<small>XAU/USD · اسکالپ</small></button><button class="market" data-m="forex">💱 فارکس<small>جفت‌ارزهای اصلی</small></button><button class="market" data-m="crypto">₿ رمزارزها<small>۵۰ رمزارز برتر</small></button><button class="market" data-m="iran">📈 بورس ایران<small>سهام، شاخص و کدال</small></button></div>
 <section class="panel"><div class="top"><h2 id="title">تحلیل طلا جهانی</h2><span class="pill" id="badge">بدون داده معتبر</span></div><div class="st">نماد و بازه زمانی</div><div class="row"><select id="symbol"></select><div class="frames" id="frames"></div></div><div class="price"><span style="font-size:10px;color:var(--muted)">آخرین قیمت معتبر</span><strong id="price">—</strong><div id="priceNote" class="note">برای تحلیل، داده کندلی معتبر لازم است.</div></div>
-<div class="metrics"><div class="metric"><span>RSI (14)</span><b id="rsi">—</b></div><div class="metric"><span>MACD</span><b id="macd">—</b></div><div class="metric"><span>EMA 20 / 50</span><b id="ema">—</b></div><div class="metric"><span>ATR (14)</span><b id="atr">—</b></div><div class="metric"><span>نوسان بازار</span><b id="volatility">—</b></div><div class="metric"><span>روند بازار</span><b id="trend">نامشخص</b></div><div class="metric"><span>واگرایی RSI</span><b id="div">—</b></div><div class="metric"><span>ساختار بازار</span><b id="structure">—</b></div><div class="metric"><span>تغییر کاراکتر روند (CHoCH)</span><b id="choch">—</b></div><div class="metric"><span>نقدینگی</span><b id="liquidity">—</b></div><div class="metric"><span>سیگنال</span><b id="signal">بدون سیگنال</b></div><div class="metric"><span>امتیاز هم‌جهتی تأییدیه‌ها</span><b id="score">—</b></div></div><div class="row channel-tools"><button type="button" id="channelDraw">✏️ ترسیم کانال دستی</button><button type="button" id="channelClear">پاک‌کردن کانال</button></div><div class="note" id="channelHint">برای ترسیم، دکمه را بزن؛ سپس دو نقطه روی یک مرز کانال و نقطه سوم روی مرز مقابل انتخاب کن.</div><div class="chart" id="priceViewport"><div class="zoom-tools"><button type="button" data-view="price" data-zoom="in" aria-label="بزرگ‌نمایی نمودار قیمت">+</button><button type="button" data-view="price" data-zoom="out" aria-label="کوچک‌نمایی نمودار قیمت">−</button><button type="button" data-view="price" data-zoom="reset" aria-label="بازنشانی زوم نمودار قیمت">↺</button></div><div class="zoom-hint">زوم: دکمه‌ها / چرخ ماوس · جابه‌جایی: کشیدن نمودار</div><canvas id="chart"></canvas></div><div class="rsi-head"><span>نمودار RSI (14) · پنل جداگانه زیر چارت</span><b id="rsiCurrent">—</b></div><div class="rsi-chart" id="rsiViewport"><div class="zoom-tools"><button type="button" data-view="rsi" data-zoom="in" aria-label="بزرگ‌نمایی RSI">+</button><button type="button" data-view="rsi" data-zoom="out" aria-label="کوچک‌نمایی RSI">−</button><button type="button" data-view="rsi" data-zoom="reset" aria-label="بازنشانی زوم RSI">↺</button></div><div class="zoom-hint">زوم و جابه‌جایی مستقل پنل RSI</div><canvas id="rsiChart"></canvas></div><div class="st">الگوهای نموداری و تأییدیه‌ها</div><div id="patterns" class="patterns"><div class="pattern">پس از ورود کندل‌ها، تشخیص الگوها فعال می‌شود.</div></div>
+<div class="metrics"><div class="metric"><span>RSI (14)</span><b id="rsi">—</b></div><div class="metric"><span>MACD</span><b id="macd">—</b></div><div class="metric"><span>EMA 20 / 50</span><b id="ema">—</b></div><div class="metric"><span>ATR (14)</span><b id="atr">—</b></div><div class="metric"><span>نوسان بازار</span><b id="volatility">—</b></div><div class="metric"><span>روند بازار</span><b id="trend">نامشخص</b></div><div class="metric"><span>واگرایی RSI</span><b id="div">—</b></div><div class="metric"><span>ساختار بازار</span><b id="structure">—</b></div><div class="metric"><span>تغییر کاراکتر روند (CHoCH)</span><b id="choch">—</b></div><div class="metric"><span>نقدینگی</span><b id="liquidity">—</b></div><div class="metric"><span>سیگنال</span><b id="signal">بدون سیگنال</b></div><div class="metric"><span>امتیاز هم‌جهتی تأییدیه‌ها</span><b id="score">—</b></div></div><div class="row channel-tools"><button type="button" id="channelDraw">✏️ ترسیم کانال دستی</button><button type="button" id="channelClear">پاک‌کردن کانال</button></div><div class="note" id="channelHint">برای ترسیم، دکمه را بزن؛ سپس دو نقطه روی یک مرز کانال و نقطه سوم روی مرز مقابل انتخاب کن.</div><div class="chart" id="priceViewport"><div class="zoom-tools"><button type="button" data-view="price" data-pan="left" aria-label="حرکت نمودار به چپ">◀</button><button type="button" data-view="price" data-pan="right" aria-label="حرکت نمودار به راست">▶</button><button type="button" data-view="price" data-zoom="in" aria-label="بزرگ‌نمایی نمودار قیمت">+</button><button type="button" data-view="price" data-zoom="out" aria-label="کوچک‌نمایی نمودار قیمت">−</button><button type="button" data-view="price" data-zoom="reset" aria-label="بازنشانی زوم نمودار قیمت">↺</button></div><div class="zoom-hint">زوم: دکمه‌ها / چرخ ماوس · جابه‌جایی: کشیدن نمودار</div><canvas id="chart"></canvas></div><div class="rsi-head"><span>نمودار RSI (14) · پنل جداگانه زیر چارت</span><b id="rsiCurrent">—</b></div><div class="rsi-chart" id="rsiViewport"><div class="zoom-tools"><button type="button" data-view="rsi" data-pan="left" aria-label="حرکت RSI به چپ">◀</button><button type="button" data-view="rsi" data-pan="right" aria-label="حرکت RSI به راست">▶</button><button type="button" data-view="rsi" data-zoom="in" aria-label="بزرگ‌نمایی RSI">+</button><button type="button" data-view="rsi" data-zoom="out" aria-label="کوچک‌نمایی RSI">−</button><button type="button" data-view="rsi" data-zoom="reset" aria-label="بازنشانی زوم RSI">↺</button></div><div class="zoom-hint">زوم و جابه‌جایی مستقل پنل RSI</div><canvas id="rsiChart"></canvas></div><div class="st">الگوهای نموداری و تأییدیه‌ها</div><div id="patterns" class="patterns"><div class="pattern">پس از ورود کندل‌ها، تشخیص الگوها فعال می‌شود.</div></div>
 <div class="note" id="rules">قواعد RSI شما: خرید در محدوده ۱۰ تا ۳۰ و فروش در محدوده ۸۰ تا ۱۰۰؛ صدور سیگنال نیازمند تأیید روند و ساختار نیز هست.</div><div class="row"><button id="load">بارگذاری فایل کندل JSON/CSV</button><button id="refresh">بررسی اتصال داده</button><input id="file" type="file" accept=".json,.csv" hidden></div><div class="note" id="source">داده ساختگی نمایش داده نمی‌شود. منبع زنده هر بازار هنوز باید پیکربندی شود. برای آزمایش موتور، فایل JSON یا CSV با ستون‌های open/high/low/close یا o/h/l/c و حداقل ۵۵ کندل وارد کنید.</div><section class="panel" id="backtestPanel">
 <div class="top"><h2>بک‌تست واقعی با حد سود و حد ضرر</h2><span class="pill">آزمایشی · بدون سفارش واقعی</span></div>
 <div class="note">بک‌تست روی کندل‌های تاریخی بارگذاری‌شده یا دریافت‌شده اجرا می‌شود. ورود در کندل بعد از تأیید سیگنال انجام می‌شود؛ اگر حد سود و ضرر در یک کندل لمس شوند، برای محافظه‌کاری حد ضرر اول فرض می‌شود. حجم موقعیت بر اساس فاصله حد ضرر به‌صورت واحد دارایی شبیه‌سازی می‌شود و معادل لات یا قرارداد بروکر نیست.</div>
@@ -92,25 +92,54 @@ function zoomChart(key,action,factor=1.35){
  else drawRSI(bars);
 }
 document.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',()=>zoomChart(b.dataset.view,b.dataset.zoom)));
+function panChart(key,direction){
+ const v=chartViews[key],n=key==='price'?bars.length:Math.max(0,bars.length-14);
+ if(!n)return;
+ const count=Math.max(12,Math.min(n,v.count||100)),current=Math.max(count,Math.min(n,v.end||n));
+ const shift=Math.max(1,Math.round(count*.2));
+ v.count=count;v.end=Math.max(count,Math.min(n,current+(direction==='left'?-shift:shift)));
+ if(key==='price')draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);else drawRSI(bars);
+}
+document.querySelectorAll('[data-pan]').forEach(b=>b.addEventListener('click',()=>panChart(b.dataset.view,b.dataset.pan)));
 function enableChartGestures(key,element){
- let pointers=new Map(),drag=null,pinch=null;
- const getViewCount=()=>chartViews[key].count||100;
- element.addEventListener('wheel',e=>{if(!bars.length)return;e.preventDefault();zoomChart(key,e.deltaY<0?'in':'out')},{passive:false});
+ let pointers=new Map(),drag=null,pinch=null,lastEnd=null;
+ const total=()=>key==='price'?bars.length:Math.max(0,bars.length-14);
+ element.addEventListener('wheel',e=>{if(!bars.length||e.target.closest('.zoom-tools'))return;e.preventDefault();zoomChart(key,e.deltaY<0?'in':'out')},{passive:false});
  element.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.zoom-tools'))return;
-  element.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pointers.size===1)drag={x:e.clientX,end:chartViews[key].end|| (key==='price'?bars.length:Math.max(0,bars.length-14))};
-  if(pointers.size===2){const pts=[...pointers.values()];pinch={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),count:getViewCount()};drag=null}
+  if(e.target.closest('.zoom-tools')||!bars.length)return;
+  e.preventDefault();
+  try{element.setPointerCapture(e.pointerId)}catch(_){}
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){drag={x:e.clientX,startEnd:chartViews[key].end||total(),moved:false};pinch=null}
+  if(pointers.size===2){const pts=[...pointers.values()];pinch={distance:Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),count:chartViews[key].count||100,end:chartViews[key].end||total()};drag=null}
  });
  element.addEventListener('pointermove',e=>{
   if(!pointers.has(e.pointerId))return;
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const n=key==='price'?bars.length:Math.max(0,bars.length-14),v=chartViews[key];
-  if(pointers.size===2&&pinch){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);v.count=Math.max(12,Math.min(n,Math.round(pinch.count*pinch.distance/Math.max(1,dist))));v.end=Math.max(v.count,Math.min(n,v.end||n));}
-  else if(drag&&pointers.size===1){const dx=e.clientX-drag.x,step=Math.max(1,Math.round(dx/Math.max(1,element.clientWidth)*v.count));v.end=Math.max(v.count,Math.min(n,drag.end-step))}
+  e.preventDefault();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const n=total(),v=chartViews[key];if(!n)return;
+  if(pointers.size===2&&pinch){
+   const pts=[...pointers.values()],dist=Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
+   v.count=Math.max(12,Math.min(n,Math.round(pinch.count*pinch.distance/dist)));
+   v.end=Math.max(v.count,Math.min(n,pinch.end));
+  }else if(drag&&pointers.size===1){
+   const dx=e.clientX-drag.x;
+   if(Math.abs(dx)>3)drag.moved=true;
+   if(!drag.moved)return;
+   const step=Math.round(-dx/Math.max(1,element.clientWidth)*(v.count||100));
+   const nextEnd=Math.max(Math.min(n,Math.max(12,v.count||100)),Math.min(n,drag.startEnd+step));
+   if(nextEnd===lastEnd)return;
+   v.end=nextEnd;lastEnd=nextEnd;
+  }else return;
   if(key==='price')draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);else drawRSI(bars);
  });
- const release=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,end:chartViews[key].end|| (key==='price'?bars.length:Math.max(0,bars.length-14))}}else drag=null};
+ const release=e=>{
+  pointers.delete(e.pointerId);
+  try{if(element.hasPointerCapture(e.pointerId))element.releasePointerCapture(e.pointerId)}catch(_){}
+  if(pointers.size<2)pinch=null;
+  if(pointers.size===1){const p=[...pointers.values()][0];drag={x:p.x,startEnd:chartViews[key].end||total(),moved:false}}
+  else drag=null;
+  lastEnd=null;
+ };
  element.addEventListener('pointerup',release);element.addEventListener('pointercancel',release);
 }
 enableChartGestures('price',$('priceViewport'));enableChartGestures('rsi',$('rsiViewport'));
