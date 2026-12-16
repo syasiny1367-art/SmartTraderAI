@@ -1,30 +1,98 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
-<title>SmartTraderAI</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Smart Trader AI</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--muted:#91a0b7;--line:#26354b;--accent:#50d6a0}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2d,var(--bg) 50%);color:#f3f6fb;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
-header{padding:22px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.brand{font-size:20px;font-weight:bold}.brand span{color:var(--accent)}.sub,small{color:var(--muted);font-size:11px;margin-top:6px}.status{font-size:10px;color:#ffd27a;border:1px solid #735b2b;padding:7px;border-radius:20px}
-main{max-width:760px;margin:auto;padding:18px}.heading{font-size:14px;color:#c5d0df;margin:22px 2px 12px}.markets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.market,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px}.market{padding:15px;text-align:right;color:#eaf0f8;font:inherit}.market b,.market small{display:block}.market.active{border-color:var(--accent)}.panel{padding:17px;margin-top:14px}.panelhead{display:flex;justify-content:space-between;align-items:center}.panel h2{font-size:16px;margin:0}.tag{font-size:10px;color:#ffd27a;background:#382d18;padding:6px 9px;border-radius:20px}.frames{display:flex;gap:8px;margin:16px 0}.frame,.action{border:1px solid var(--line);background:#0d1727;color:#c7d3e2;padding:11px 15px;border-radius:10px;font:inherit}.frame.active{background:#164b3c;color:#8ef0c2;border-color:#327f66}.reading,.notice{font-size:12px;line-height:2;color:var(--muted)}.reading{border-top:1px solid var(--line);padding-top:14px}.reading strong{color:#f0f4fa}.notice{margin-top:14px;padding:13px;border-radius:12px;background:#1c293c}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.action:disabled{opacity:.5}footer{text-align:center;color:#718198;font-size:10px;padding:26px}
-@media(min-width:560px){.markets{grid-template-columns:repeat(4,1fr)}}
-</style></head>
-<body><header><div><div class="brand">SMART<span>TRADER</span> AI</div><div class="sub">ط¯ط§ط´ط¨ظˆط±ط¯ ظ¾ط§غŒط´ ظˆ طھط­ظ„غŒظ„ ط¨ط§ط²ط§ط±ظ‡ط§</div></div><div class="status">ط¯ط§ط¯ظ‡ ط²ظ†ط¯ظ‡: ظ…طھطµظ„ ظ†غŒط³طھ</div></header>
-<main><div class="heading">ط§ظ†طھط®ط§ط¨ ط¨ط§ط²ط§ط±</div><div class="markets">
-<button class="market active" data-m="gold"><b>ًں¥‡ ط·ظ„ط§ ط¬ظ‡ط§ظ†غŒ</b><small>XAU/USD</small></button>
-<button class="market" data-m="forex"><b>ًں’± ظپط§ط±ع©ط³</b><small>ط¬ظپطھâ€Œط§ط±ط²ظ‡ط§غŒ ط§طµظ„غŒ</small></button>
-<button class="market" data-m="crypto"><b>â‚؟ ط±ظ…ط²ط§ط±ط²</b><small>ط§ط±ط²ظ‡ط§غŒ ط¨ط±طھط±</small></button>
-<button class="market" data-m="iran"><b>ًں“ˆ ط¨ظˆط±ط³ ط§غŒط±ط§ظ†</b><small>ط³ظ‡ط§ظ… ظ…ظ†طھط®ط¨</small></button></div>
-<section class="panel"><div class="panelhead"><h2 id="title">طھط­ظ„غŒظ„ ط·ظ„ط§ ط¬ظ‡ط§ظ†غŒ</h2><span class="tag">ظ†ط³ط®ظ‡ ط¢ط²ظ…ط§غŒط´غŒ</span></div>
-<div class="heading">ط¨ط§ط²ظ‡ ط²ظ…ط§ظ†غŒ</div><div class="frames" id="frames"></div>
-<div class="reading"><strong>ظ‚غŒظ…طھ:</strong> ظ‡ظ†ظˆط² ظ…ظ†ط¨ط¹ ظ‚غŒظ…طھ ط²ظ†ط¯ظ‡ ظ…طھطµظ„ ظ†ط´ط¯ظ‡ ط§ط³طھ.<br><strong>طھط­ظ„غŒظ„:</strong> ظ¾ط³ ط§ط² ط§طھطµط§ظ„ ط¯ط§ط¯ظ‡ ظ…ط¹طھط¨ط± ظپط¹ط§ظ„ ظ…غŒâ€Œط´ظˆط¯.</div>
-<div class="notice" id="note">ط¨ط±ط§غŒ ط·ظ„ط§ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غµ ظˆ غ±غµ ط¯ظ‚غŒظ‚ظ‡â€Œط§غŒ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯. ظ‚غŒظ…طھ غŒط§ ط³غŒع¯ظ†ط§ظ„ ط³ط§ط®طھع¯غŒ ظ†ظ…ط§غŒط´ ط¯ط§ط¯ظ‡ ظ†ظ…غŒâ€Œط´ظˆط¯.</div>
-<div class="actions"><button class="action" disabled>طھط­ظ„غŒظ„ ظ‡ظˆط´ظ…ظ†ط¯ (ط¨ظ‡â€Œط²ظˆط¯غŒ)</button><button class="action" disabled>ظ‡ط´ط¯ط§ط± ظ‚غŒظ…طھ (ط¨ظ‡â€Œط²ظˆط¯غŒ)</button></div></section>
-<div class="notice">âڑ ï¸ڈ ط§غŒظ† ظ†ط³ط®ظ‡ ظپظ‚ط· ظ†ظ…ظˆظ†ظ‡ ط§ظˆظ„غŒظ‡ ط±ط§ط¨ط· ع©ط§ط±ط¨ط±غŒ ط§ط³طھط› ظ‡ظ†ظˆط² API ظ‚غŒظ…طھطŒ ط§ظ†ط¯غŒع©ط§طھظˆط±ظ‡ط§طŒ ظ‡ظˆط´ ظ…طµظ†ظˆط¹غŒ ظˆ ط§ط¬ط±ط§غŒ ط³ظپط§ط±ط´ ظ…طھطµظ„ ظ†ط´ط¯ظ‡â€Œط§ظ†ط¯. ط¨ط±ط§غŒ طھطµظ…غŒظ… ظ…ط¹ط§ظ…ظ„ط§طھغŒ ط§ط³طھظپط§ط¯ظ‡ ظ†ع©ظ†غŒط¯.</div></main><footer>SmartTraderAI آ· ظ†ط³ط®ظ‡ ط§ظˆظ„غŒظ‡</footer>
+:root{color-scheme:dark;--bg:#09111f;--panel:#111d2e;--panel2:#17253a;--line:#293a52;--muted:#9aabc2;--text:#f4f7fb;--green:#4cdaa0;--red:#ff7777;--gold:#f2c66d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172942 0,#09111f 58%);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+header{padding:18px 16px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0b1524dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--green)}.sub{font-size:11px;color:var(--muted);margin-top:5px}
+.connection{font-size:10px;color:var(--gold);border:1px solid #6d5930;background:#302817;padding:7px 10px;border-radius:20px;white-space:nowrap}
+main{width:min(760px,100%);margin:auto;padding:16px 14px 28px}.section-title{font-size:13px;color:#c7d3e4;margin:20px 2px 11px;font-weight:700}
+.market-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.market{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 12px;text-align:right;color:var(--text);font:inherit;min-height:69px;cursor:pointer}
+.market strong{display:block;font-size:13px}.market small{display:block;color:var(--muted);font-size:10px;margin-top:6px}.market.active{border-color:var(--green);box-shadow:0 0 0 1px #4cdaa044 inset;background:#122b2c}
+.panel{margin-top:14px;background:linear-gradient(145deg,#142238,#101a2a);border:1px solid var(--line);border-radius:17px;padding:16px}
+.panel-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.panel h1{font-size:16px;margin:0}.pill{font-size:10px;color:var(--gold);background:#352b19;border:1px solid #6c562d;border-radius:20px;padding:6px 9px;white-space:nowrap}
+.frames{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 15px}.frame,.refresh{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#0b1626;color:#dce6f3;cursor:pointer;font-size:12px}.frame.active{background:#164435;border-color:#3e9b75;color:#9af0c6}
+.pricebox{border:1px solid var(--line);border-radius:12px;padding:13px;background:#0b1626;margin-top:12px}.price-label{font-size:11px;color:var(--muted)}.price-value{font-size:22px;font-weight:800;margin-top:7px;direction:ltr;text-align:right}.price-note{font-size:10px;color:var(--gold);margin-top:6px;line-height:1.8}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}.metric{background:#0b1626;border:1px solid var(--line);border-radius:11px;padding:12px}.metric span{display:block;color:var(--muted);font-size:10px}.metric b{display:block;font-size:13px;margin-top:7px}
+.notice{font-size:11px;line-height:2;color:#bdcadd;background:#1a293d;border:1px solid #30445e;border-radius:12px;padding:12px;margin-top:13px}
+.action-row{display:flex;gap:9px;margin-top:12px}.refresh{background:#164435;border-color:#327d60;color:#a6f1ce;flex:1}.refresh:disabled{opacity:.6;cursor:wait}
+.footer{text-align:center;color:#71839c;font-size:10px;line-height:2.1;padding:20px 10px}
+@media(min-width:560px){.market-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">SMART<span>TRADER</span> AI</div><div class="sub">پایش و تحلیل هوشمند بازارهای مالی</div></div>
+  <div class="connection" id="connection">● اتصال داده: برقرار نشده</div>
+</header>
+<main>
+  <div class="section-title">انتخاب بازار</div>
+  <div class="market-grid" id="markets">
+    <button class="market active" data-market="gold"><strong>🥇 طلا جهانی</strong><small>XAU / USD</small></button>
+    <button class="market" data-market="forex"><strong>💱 فارکس</strong><small>جفت‌ارزهای اصلی</small></button>
+    <button class="market" data-market="crypto"><strong>₿ رمزارزها</strong><small>۵۰ رمزارز برتر</small></button>
+    <button class="market" data-market="iran"><strong>📈 بورس ایران</strong><small>سهام و شاخص‌ها</small></button>
+  </div>
+
+  <section class="panel">
+    <div class="panel-top"><h1 id="marketTitle">تحلیل طلا جهانی</h1><span class="pill">نسخه توسعه</span></div>
+    <div class="section-title">بازه زمانی</div>
+    <div class="frames" id="timeframes"></div>
+    <div class="pricebox">
+      <div class="price-label">آخرین قیمت دریافتی</div>
+      <div class="price-value" id="price">—</div>
+      <div class="price-note" id="priceState">هنوز منبع داده زنده به این بخش متصل نشده است.</div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><span>RSI</span><b id="rsi">در انتظار داده</b></div>
+      <div class="metric"><span>MACD</span><b id="macd">در انتظار داده</b></div>
+      <div class="metric"><span>روند بازار</span><b id="trend">نامشخص</b></div>
+      <div class="metric"><span>وضعیت سیگنال</span><b id="signal">بدون سیگنال</b></div>
+    </div>
+    <div class="notice" id="analysisNote">برای تولید تحلیل معتبر، ابتدا باید داده‌های کندلی واقعی دریافت و اعتبارسنجی شوند. تا آن زمان هیچ قیمت یا سیگنال ساختگی نمایش داده نمی‌شود.</div>
+    <div class="action-row"><button class="refresh" id="refresh">به‌روزرسانی وضعیت</button></div>
+  </section>
+
+  <div class="notice">قواعد پایه سیگنال RSI طبق تنظیمات پروژه: بررسی موقعیت خرید در محدوده ۱۰ تا ۳۰ و فروش در محدوده ۸۰ تا ۱۰۰؛ صدور سیگنال نهایی فقط پس از تأیید روند، واگرایی و سایر شروط انجام می‌شود.</div>
+</main>
+<footer class="footer">SmartTraderAI · نسخه آزمایشی<br>این ابزار هنوز به موتور تحلیل و اجرای سفارش متصل نیست. تصمیم معاملاتی را صرفاً بر اساس این صفحه نگیرید.</footer>
 <script>
-const cfg={gold:{t:'طھط­ظ„غŒظ„ ط·ظ„ط§ ط¬ظ‡ط§ظ†غŒ',f:['5','15'],n:'ط¨ط±ط§غŒ ط·ظ„ط§ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غµ ظˆ غ±غµ ط¯ظ‚غŒظ‚ظ‡â€Œط§غŒ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'},forex:{t:'طھط­ظ„غŒظ„ ط¨ط§ط²ط§ط± ظپط§ط±ع©ط³',f:['5','15'],n:'ط¨ط±ط§غŒ ط¬ظپطھâ€Œط§ط±ط²ظ‡ط§غŒ ط§طµظ„غŒ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غµ ظˆ غ±غµ ط¯ظ‚غŒظ‚ظ‡â€Œط§غŒ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'},crypto:{t:'طھط­ظ„غŒظ„ ط±ظ…ط²ط§ط±ط²ظ‡ط§',f:['1h','1d'],n:'ط¨ط±ط§غŒ ط±ظ…ط²ط§ط±ط²ظ‡ط§ ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غŒع©â€Œط³ط§ط¹طھظ‡ ظˆ ط±ظˆط²ط§ظ†ظ‡ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'},iran:{t:'طھط­ظ„غŒظ„ ط¨ظˆط±ط³ ط§غŒط±ط§ظ†',f:['1h','1d'],n:'ط¨ط±ط§غŒ ط³ظ‡ط§ظ… ط¨ظˆط±ط³ ط§غŒط±ط§ظ† ط¨ط§ط²ظ‡â€Œظ‡ط§غŒ غŒع©â€Œط³ط§ط¹طھظ‡ ظˆ ط±ظˆط²ط§ظ†ظ‡ ط¯ط± ظ†ط¸ط± ع¯ط±ظپطھظ‡ ط´ط¯ظ‡â€Œط§ظ†ط¯.'}};
-let current='gold';function frames(){let el=document.getElementById('frames');el.innerHTML='';cfg[current].f.forEach((f,i)=>{let b=document.createElement('button');b.className='frame'+(!i?' active':'');b.textContent=({'5':'غµ ط¯ظ‚غŒظ‚ظ‡','15':'غ±غµ ط¯ظ‚غŒظ‚ظ‡','1h':'غ± ط³ط§ط¹طھ','1d':'ط±ظˆط²ط§ظ†ظ‡'})[f];b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active')};el.appendChild(b)})}
-document.querySelectorAll('.market').forEach(b=>b.onclick=()=>{current=b.dataset.m;document.querySelectorAll('.market').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('title').textContent=cfg[current].t;document.getElementById('note').textContent=cfg[current].n;frames()});frames();
-</script></body></html>
+const markets={
+ gold:{title:'تحلیل طلا جهانی',frames:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']],note:'برای طلا فقط تایم‌فریم‌های ۵ و ۱۵ دقیقه فعال هستند.'},
+ forex:{title:'تحلیل بازار فارکس',frames:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']],note:'برای جفت‌ارزهای اصلی فارکس، تایم‌فریم‌های ۵ و ۱۵ دقیقه در نظر گرفته شده‌اند.'},
+ crypto:{title:'تحلیل رمزارزها',frames:[['1h','۱ ساعته'],['1d','روزانه']],note:'برای ۵۰ رمزارز برتر، تایم‌فریم‌های یک‌ساعته و روزانه در نظر گرفته شده‌اند.'},
+ iran:{title:'تحلیل بورس ایران',frames:[['1h','۱ ساعته'],['1d','روزانه']],note:'برای سهام بورس ایران، تایم‌فریم‌های یک‌ساعته و روزانه در نظر گرفته شده‌اند.'}
+};
+let selectedMarket='gold',selectedFrame='5m';
+const $=id=>document.getElementById(id);
+function renderFrames(){
+ const host=$('timeframes');host.replaceChildren();
+ markets[selectedMarket].frames.forEach(([key,label],i)=>{
+  const btn=document.createElement('button');btn.className='frame'+(key===selectedFrame?' active':'');btn.textContent=label;
+  btn.addEventListener('click',()=>{selectedFrame=key;renderFrames();$('priceState').textContent='بازه زمانی تغییر کرد؛ برای این بازه هنوز داده‌ای دریافت نشده است.';});
+  host.appendChild(btn);
+ });
+}
+function selectMarket(key){
+ selectedMarket=key;selectedFrame=markets[key].frames[0][0];
+ document.querySelectorAll('.market').forEach(btn=>btn.classList.toggle('active',btn.dataset.market===key));
+ $('marketTitle').textContent=markets[key].title;$('analysisNote').textContent=markets[key].note;
+ $('price').textContent='—';$('rsi').textContent='در انتظار داده';$('macd').textContent='در انتظار داده';$('trend').textContent='نامشخص';$('signal').textContent='بدون سیگنال';
+ $('priceState').textContent='هنوز منبع داده زنده به این بخش متصل نشده است.';renderFrames();
+}
+document.querySelectorAll('.market').forEach(btn=>btn.addEventListener('click',()=>selectMarket(btn.dataset.market)));
+$('refresh').addEventListener('click',()=>{
+ $('priceState').textContent='وضعیت بررسی شد؛ اتصال منبع داده هنوز پیکربندی نشده است.';
+ $('connection').textContent='● اتصال داده: برقرار نشده';
+});
+renderFrames();
+</script>
+</body>
+</html>
