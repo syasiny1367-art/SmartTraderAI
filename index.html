@@ -203,7 +203,8 @@ function runBacktest(){
   }
   previousRSI=r;
  }
- backtestTrades=trades; if(bars.length>=55)draw(bars,analyze(bars),backtestTrades);\n const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),wr=trades.length?100*wins.length/trades.length:0,pf=grossLoss?grossWin/grossLoss:(grossWin>0?'∞':'—'),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
+ backtestTrades=trades; if(bars.length>=55)draw(bars,analyze(bars),backtestTrades);
+ const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),wr=trades.length?100*wins.length/trades.length:0,pf=grossLoss?grossWin/grossLoss:(grossWin>0?'∞':'—'),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
  $('btCount').textContent=trades.length;$('btWin').textContent=trades.length?wr.toFixed(1)+'٪':'—';$('btNet').textContent=trades.length?net.toFixed(2):'—';$('btDD').textContent=trades.length?maxDD.toFixed(2)+' ('+maxDDPct.toFixed(2)+'٪)':'—';
  $('btPF').textContent=String(pf)==='∞'?'∞':typeof pf==='number'?pf.toFixed(2):'—';$('btAvgR').textContent=trades.length?avgR.toFixed(2)+'R':'—';$('btFinal').textContent=equity.toFixed(2);$('btStreak').textContent=maxLossStreak;
  const recent=trades.slice(-8).reverse().map((t,i)=>(i+1)+') '+t.side+' · ورود '+t.entry+' · خروج '+t.exit+' · '+t.pnl.toFixed(2)+' · '+t.r.toFixed(2)+'R · '+t.reason).join(' | ');
