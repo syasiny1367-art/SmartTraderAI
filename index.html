@@ -76,11 +76,12 @@ function divergencePairs(a){
 
 function viewSlice(items,key){
  const v=chartViews[key],n=items.length;
- if(!n)return{items:[],start:0,end:0};
+ if(!n)return{items:[],start:0,end:0,count:0,offset:0};
  const count=Math.max(12,Math.min(n,v.count||100));
- let end=v.end||n;end=Math.max(count,Math.min(n,end));
- const start=Math.max(0,end-count);
- return{items:items.slice(start,end),start,end};
+ // Allow a small future margin so the newest candles can be moved away from the right edge.
+ let end=v.end||n;end=Math.max(count,Math.min(n+count,end));
+ const start=end-count,actualStart=Math.max(0,start),actualEnd=Math.min(n,end);
+ return{items:items.slice(actualStart,actualEnd),start:actualStart,end,count,offset:actualStart-start};
 }
 function zoomChart(key,action,factor=1.35){
  const v=chartViews[key],n=key==='price'?bars.length:Math.max(0,bars.length-14);
@@ -100,7 +101,7 @@ function panChart(key,direction){
  if(!n)return;
  const count=Math.max(12,Math.min(n,v.count||100)),current=Math.max(count,Math.min(n,v.end||n));
  const shift=Math.max(1,Math.round(count*.2));
- v.count=count;v.end=Math.max(count,Math.min(n,current+(direction==='left'?-shift:shift)));
+ v.count=count;v.end=Math.max(count,Math.min(n+count,current+(direction==='left'?-shift:shift)));
  if(key==='price')draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);else drawRSI(bars);
 }
 document.querySelectorAll('[data-pan]').forEach(b=>b.addEventListener('click',()=>panChart(b.dataset.view,b.dataset.pan)));
@@ -129,7 +130,7 @@ function enableChartGestures(key,element){
    if(Math.abs(dx)>3)drag.moved=true;
    if(!drag.moved)return;
    const step=Math.round(-dx/Math.max(1,element.clientWidth)*(v.count||100));
-   const nextEnd=Math.max(Math.min(n,Math.max(12,v.count||100)),Math.min(n,drag.startEnd+step));
+   const nextEnd=Math.max(Math.min(n,Math.max(12,v.count||100)),Math.min(n+Math.max(12,v.count||100),drag.startEnd+step));
    if(nextEnd===lastEnd)return;
    v.end=nextEnd;lastEnd=nextEnd;
   }else return;
@@ -191,8 +192,8 @@ function draw(a,z=null,trades=[]){
  if(!a.length){x.fillText('نمودار پس از بارگذاری داده نمایش داده می‌شود',10,h/2);return}
  const windowed=viewSlice(a,'price'),visible=windowed.items,startIdx=windowed.start;if(!visible.length)return;const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h));
  const last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad,range=hi-lo||1;
- const plotW=w-12,py=v=>h-12-(v-lo)/range*(h-24),px=i=>i*plotW/visible.length;
- const step=plotW/visible.length,cw=Math.max(2,Math.min(9,step*.62));
+ const plotW=w-12,slots=windowed.count||visible.length,step=plotW/slots,py=v=>h-12-(v-lo)/range*(h-24),px=i=>(windowed.offset+i)*step;
+ const cw=Math.max(2,Math.min(9,step*.62));
  visible.forEach((v,i)=>{const xx=px(i)+step/2,up=v.c>=v.o;
   x.strokeStyle=up?'#4cdaa0':'#ff7777';x.fillStyle=x.strokeStyle;
   x.beginPath();x.moveTo(xx,py(v.h));x.lineTo(xx,py(v.l));x.stroke();
@@ -211,7 +212,7 @@ function draw(a,z=null,trades=[]){
    const drawEdge=(shift,color,label)=>{
     const from=startIdx,to=startIdx+visible.length-1;
     const y1=slope*from+base+shift,y2=slope*to+base+shift;
-    const x1=.5*step,x2=(visible.length-.5)*step;
+    const x1=.5*step,x2=(slots-.5)*step;
     x.save();x.strokeStyle=color;x.fillStyle=color;x.lineWidth=2.2;x.setLineDash([]);
     x.beginPath();x.moveTo(x1,py(y1));x.lineTo(x2,py(y2));x.stroke();
     x.font='10px Tahoma';x.textAlign='left';x.fillText(label,Math.max(4,Math.min(w-75,x2-70)),Math.max(12,Math.min(h-18,py(y2)-7)));x.restore();
@@ -271,20 +272,20 @@ function drawRSI(a){
  if(!a||a.length<15){$('rsiCurrent').textContent='—';ctx.fillStyle='#9aabc2';ctx.textAlign='center';ctx.fillText('پس از دریافت حداقل ۱۵ کندل، RSI نمایش داده می‌شود',w/2,h/2);return}
  const closes=a.map(v=>v.c),vals=[];
  for(let i=14;i<closes.length;i++) vals.push({i,v:RSI(closes.slice(0,i+1))});
- const windowed=viewSlice(vals,'rsi'),visible=windowed.items,visibleStart=windowed.start,step=plotW/Math.max(visible.length-1,1);
+ const windowed=viewSlice(vals,'rsi'),visible=windowed.items,visibleStart=windowed.start,slots=windowed.count||visible.length,step=plotW/Math.max(slots,1);
  ctx.save();ctx.strokeStyle='#a78bfa';ctx.lineWidth=1.8;ctx.beginPath();
- visible.forEach((p,i)=>{const x=pad.l+i*step,y=py(p.v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
+ visible.forEach((p,i)=>{const x=pad.l+(windowed.offset+i+.5)*step,y=py(p.v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
  const current=visible.at(-1)?.v;
  if(Number.isFinite(current)){
-  ctx.fillStyle='#c4b5fd';ctx.beginPath();ctx.arc(pad.l+(visible.length-1)*step,py(current),3,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#c4b5fd';ctx.beginPath();ctx.arc(pad.l+(windowed.offset+visible.length-.5)*step,py(current),3,0,Math.PI*2);ctx.fill();
   const zone=current<=30?'اشباع فروش · محدوده بررسی خرید':current>=80?'اشباع خرید · محدوده بررسی فروش':'محدوده میانی';
   $('rsiCurrent').textContent='RSI: '+current.toFixed(1)+' · '+zone;
  }
  // Match divergence pivot connectors to the same candle positions on the RSI panel.
  const allDivs=divergencePairs(a),rsiStart=14+visibleStart;
  allDivs.forEach(q=>{
-  const x1=pad.l+(q.u.i-rsiStart)*step;
-  const x2=pad.l+(q.v.i-rsiStart)*step;
+  const x1=pad.l+(windowed.offset+q.u.i-rsiStart+.5)*step;
+  const x2=pad.l+(windowed.offset+q.v.i-rsiStart+.5)*step;
   if(q.u.i<rsiStart||q.v.i>=a.length||x1<pad.l||x2>w-pad.r)return;
   const color=q.kind.includes('مثبت')?'#34d399':'#fb7185';
   ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,3]);
