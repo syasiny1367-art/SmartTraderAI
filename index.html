@@ -189,10 +189,10 @@ $('priceViewport').addEventListener('click',e=>{
  const rect=$('chart').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
  const win=viewSlice(bars,'price'),visible=win.items;if(!visible.length)return;
  // Candles now span the chart width; the newest candle is at the right edge.
- const plotW=rect.width-12;
+ const plotW=rect.width-12,slots=win.count||visible.length,step=plotW/slots;
  if(x<0||x>plotW||y<0||y>rect.height){$('channelHint').textContent='نقطه را روی محدوده کندل‌های نمودار انتخاب کن.';return}
  const lo0=Math.min(...visible.map(v=>v.l)),hi0=Math.max(...visible.map(v=>v.h)),last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad;
- const local=Math.max(0,Math.min(visible.length-1,Math.floor(x/Math.max(1,plotW)*visible.length)));
+ const local=Math.max(0,Math.min(visible.length-1,Math.floor(x/Math.max(1,step)-(win.offset||0))));
  // Snap the anchor to the nearer wick extreme of the selected candle.
  const candle=visible[local],clampedY=Math.max(12,Math.min(rect.height-12,y));
  const highY=rect.height-12-(candle.h-lo)/(hi-lo)*(rect.height-24),lowY=rect.height-12-(candle.l-lo)/(hi-lo)*(rect.height-24);
@@ -237,7 +237,7 @@ function draw(a,z=null,trades=[]){
    const drawEdge=(shift,color,label)=>{
     const from=startIdx,to=startIdx+visible.length-1;
     const y1=slope*from+base+shift,y2=slope*to+base+shift;
-    const x1=.5*step,x2=(slots-.5)*step;
+    const x1=(windowed.offset+.5)*step,x2=(windowed.offset+slots-.5)*step;
     x.save();x.strokeStyle=color;x.fillStyle=color;x.lineWidth=2.2;x.setLineDash([]);
     x.beginPath();x.moveTo(x1,py(y1));x.lineTo(x2,py(y2));x.stroke();
     x.font='10px Tahoma';x.textAlign='left';x.fillText(label,Math.max(4,Math.min(w-75,x2-70)),Math.max(12,Math.min(h-18,py(y2)-7)));x.restore();
