@@ -122,12 +122,11 @@ function drawRSI(a){
   $('rsiCurrent').textContent='RSI: '+current.toFixed(1)+' · '+zone;
  }
  // Match divergence pivot connectors to the same candle positions on the RSI panel.
- const allDivs=divergencePairs(a),first=a.length-visible.length;
+ const allDivs=divergencePairs(a),rsiStart=Math.max(14,a.length-visible.length);
  allDivs.forEach(q=>{
-  const i1=q.u.i-first-14,i2=q.v.i-first-14;
-  const x1=pad.l+(i1-(14>first?14-first:0))*step;
-  const x2=pad.l+(i2-(14>first?14-first:0))*step;
-  if(q.u.i<Math.max(first,14)||q.v.i>=a.length||x1<pad.l||x2>w-pad.r)return;
+  const x1=pad.l+(q.u.i-rsiStart)*step;
+  const x2=pad.l+(q.v.i-rsiStart)*step;
+  if(q.u.i<rsiStart||q.v.i>=a.length||x1<pad.l||x2>w-pad.r)return;
   const color=q.kind.includes('مثبت')?'#34d399':'#fb7185';
   ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,3]);
   ctx.beginPath();ctx.moveTo(x1,py(q.ru));ctx.lineTo(x2,py(q.rv));ctx.stroke();ctx.setLineDash([]);
