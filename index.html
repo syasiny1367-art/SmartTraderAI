@@ -276,7 +276,7 @@ function draw(a,z=null,trades=[]){
    const drawEdge=(shift,color,label,dash=[],width=2.2)=>{
     const from=startIdx,to=startIdx+visible.length-1;
     const y1=slope*from+base+shift,y2=slope*to+base+shift;
-    const x1=(windowed.offset+.5)*step,x2=(windowed.offset+slots-.5)*step;
+    const x1=(windowed.offset+.5)*step,x2=(windowed.offset+visible.length-.5)*step;
     x.save();x.strokeStyle=color;x.fillStyle=color;x.lineWidth=width;x.setLineDash(dash);
     x.beginPath();x.moveTo(x1,py(y1));x.lineTo(x2,py(y2));x.stroke();x.setLineDash([]);
     x.font='10px Tahoma';x.textAlign='left';x.fillText(label,Math.max(4,Math.min(w-75,x2-70)),Math.max(12,Math.min(h-18,py(y2)-7)));x.restore();
