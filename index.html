@@ -811,7 +811,17 @@ function runStrategyBacktests(){
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
   results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,trades,openPosition:position});
  }
- report.replaceChildren(...results.map(q=>{
+ const ranked=[...results].sort((a,b)=>b.net-a.net||a.ddPct-b.ddPct||((b.pf==='∞'?1e9:Number(b.pf)||0)-(a.pf==='∞'?1e9:Number(a.pf)||0)));
+ const board=document.createElement('div');board.className='strategy-card strategy-leaderboard';
+ const boardTitle=document.createElement('b');boardTitle.textContent='رتبه‌بندی عملکرد استراتژی‌ها';
+ const boardNote=document.createElement('div');boardNote.className='detail';boardNote.textContent='ترتیب بر اساس خالص سود/زیان؛ در تساوی، افت سرمایه کمتر و سپس ضریب سود بالاتر. این رتبه‌بندی فقط عملکرد گذشته روی داده فعلی را نشان می‌دهد و پیش‌بینی آینده نیست.';
+ const rankTable=document.createElement('table');rankTable.className='trade-table';
+ const rankHead=document.createElement('thead'),rankHr=document.createElement('tr');
+ ['رتبه','استراتژی','معاملات','وین‌ریت','خالص سود/زیان','بیشینه افت٪','PF','میانگین R'].forEach(x=>{const th=document.createElement('th');th.textContent=x;rankHr.append(th)});rankHead.append(rankHr);rankTable.append(rankHead);
+ const rankBody=document.createElement('tbody');
+ ranked.forEach((q,i)=>{const tr=document.createElement('tr');const vals=[i+1,q.name,q.count,q.count?q.wr.toFixed(1)+'٪':'—',q.count?q.net.toFixed(2):'—',q.count?q.ddPct.toFixed(1)+'٪':'—',q.pf,q.count?q.avgR.toFixed(2):'—'];vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===4)td.className=q.net>=0?'profit':'loss';tr.append(td)});rankBody.append(tr)});
+ rankTable.append(rankBody);board.append(boardTitle,boardNote,rankTable);
+ report.replaceChildren(board,...results.map(q=>{
   const wrap=document.createElement('div');wrap.className='strategy-card';
   const h=document.createElement('b');h.textContent=q.name;
   const state=document.createElement('div');state.className='state';state.textContent=q.count+' معامله بسته‌شده · وین‌ریت '+(q.count?q.wr.toFixed(1)+'٪':'—');
