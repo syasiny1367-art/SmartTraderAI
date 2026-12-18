@@ -442,9 +442,11 @@ function channelBreakoutAnalysis(channel=manualChannel||autoChannelProposal){
   return {state:'retest',side,source,message:'پولبک در '+source+' دیده شد؛ مرز فعلاً حفظ شده، اما کندل تأیید کامل نیست.'};
  }
  const entry=last.c,buffer=Math.max(atr*.18,tol*.25),stop=side==='BUY'?extreme-buffer:extreme+buffer,risk=Math.abs(entry-stop);
- if(!Number.isFinite(risk)||risk<=Math.max(entry*.00001,1e-12))return {state:'invalid',side,source,message:'فاصله حد ضرر در '+source+' معتبر نیست؛ سیگنال صادر نشد.'};
+ const stopOnCorrectSide=side==='BUY'?stop>0&&stop<entry:stop>entry;
+ if(!Number.isFinite(entry)||entry<=0||!Number.isFinite(stop)||!Number.isFinite(risk)||risk<=Math.max(entry*.00001,1e-12)||!stopOnCorrectSide)return {state:'invalid',side,source,message:'قیمت ورود یا حد ضرر در '+source+' معتبر نیست یا حد ضرر در سمت اشتباه قرار گرفته؛ سیگنال صادر نشد.'};
  const target=side==='BUY'?entry+2*risk:entry-2*risk;
- return {state:'confirmed',side,source,entry,stop,target,risk,retestIndex:touch,message:'شکست معتبر، حفظ مرز، پولبک و کندل تأیید در '+source+' کامل شد · هدف به ریسک ۱:۲'};
+ if(!Number.isFinite(target)||target<=0||(side==='BUY'?target<=entry:target>=entry))return {state:'invalid',side,source,message:'هدف قیمتی ۱:۲ در '+source+' معتبر نیست؛ برای جلوگیری از نمایش سطح اشتباه سیگنال صادر نشد.'};
+ return {state:'confirmed',side,source,entry,stop,target,risk,rr:2,retestIndex:touch,message:'شکست معتبر، حفظ مرز، پولبک و کندل تأیید در '+source+' کامل شد · هدف به ریسک ۱:۲'};
 }
 function draw(a,z=null,trades=[]){
  let c=$('chart'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
