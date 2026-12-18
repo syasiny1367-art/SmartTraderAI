@@ -617,16 +617,16 @@ function analyze(a){
  const bearConfirmations=[bearDiv,bearSweep,bearStructure,bearMomentum].filter(Boolean).length;
  let sig='بدون سیگنال',signalReason='',signalSide=null;
  const previousR=RSI(c.slice(0,-1));
- const nearBuy=r>30&&r<=40&&r<previousR&&trendDir==='صعودی'&&priceConfirmed&&bullConfirmations>=1;
- const nearSell=r>=70&&r<80&&r>previousR&&trendDir==='نزولی'&&priceConfirmed&&bearConfirmations>=1;
+ const nearBuy=r>30&&r<=40&&r<previousR&&trendDir==='صعودی';
+ const nearSell=r>=70&&r<80&&r>previousR&&trendDir==='نزولی';
  if(r>=10&&r<=30){
   if(trendDir==='صعودی'&&priceConfirmed&&bullConfirmations>=1){sig='سیگنال BUY';signalSide='BUY'}
   else signalReason='BUY در انتظار تأیید: '+(trendDir!=='صعودی'?'روند EMA هنوز صعودی نیست؛ ':'')+(!priceConfirmed?'قیمت بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
  }else if(r>=80&&r<=100){
   if(trendDir==='نزولی'&&priceConfirmed&&bearConfirmations>=1){sig='سیگنال SELL';signalSide='SELL'}
   else signalReason='SELL در انتظار تأیید: '+(trendDir!=='نزولی'?'روند EMA هنوز نزولی نیست؛ ':'')+(!priceConfirmed?'قیمت زیر EMA20 تثبیت نشده؛ ':'')+(bearConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
- }else if(nearBuy){sig='نزدیک به ورود BUY';signalSide='NEAR_BUY';signalReason='RSI در حال نزدیک‌شدن به محدوده خرید ۱۰–۳۰ است؛ هنوز سیگنال قطعی نیست.'}
- else if(nearSell){sig='نزدیک به ورود SELL';signalSide='NEAR_SELL';signalReason='RSI در حال نزدیک‌شدن به محدوده فروش ۸۰–۱۰۰ است؛ هنوز سیگنال قطعی نیست.'}
+ }else if(nearBuy){sig='نزدیک به ورود BUY';signalSide='NEAR_BUY';signalReason='RSI نزولی و در محدوده آماده‌باش خرید است؛ برای سیگنال قطعی باید به ۱۰–۳۰ برسد. '+(!priceConfirmed?'قیمت هنوز بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید ساختار/واگرایی/سوییپ/مومنتوم هنوز کافی نیست.':'تأیید اولیه بازار وجود دارد؛ منتظر ورود RSI به محدوده اصلی بمانید.')}
+ else if(nearSell){sig='نزدیک به ورود SELL';signalSide='NEAR_SELL';signalReason='RSI صعودی و در محدوده آماده‌باش فروش است؛ برای سیگنال قطعی باید به ۸۰–۱۰۰ برسد. '+(!priceConfirmed?'قیمت هنوز زیر EMA20 تثبیت نشده؛ ':'')+(bearConfirmations<1?'تأیید ساختار/واگرایی/سوییپ/مومنتوم هنوز کافی نیست.':'تأیید اولیه بازار وجود دارد؛ منتظر ورود RSI به محدوده اصلی بمانید.')}
  else signalReason='RSI خارج از محدوده ورود است؛ BUY فقط ۱۰–۳۰ و SELL فقط ۸۰–۱۰۰. وضعیت نزدیک ورود فقط با هم‌جهتی روند و تأیید مومنتوم/ساختار نمایش داده می‌شود.';
  const tradePlan=signalSide==='BUY'||signalSide==='SELL'?{side:signalSide,entry:last.c,stop:last.c+(signalSide==='BUY'?-1:1)*(atr||0)*1.5,target:last.c+(signalSide==='BUY'?1:-1)*(atr||0)*3}:null;
  let pats=patterns(a,p),score=0;
