@@ -777,7 +777,7 @@ function runStrategyBacktests(){
  const names=['RSI + EMA','واگرایی RSI','سوییپ نقدینگی','BOS / CHoCH','مومنتوم MACD'];
  const results=[];
  for(const name of names){
-  let eq=initial,peak=initial,maxDD=0,position=null,trades=[];
+  let eq=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],openAtEnd=0;
   for(let i=60;i<bars.length-1;i++){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
@@ -786,25 +786,27 @@ function runStrategyBacktests(){
     if(hitSL||hitTP){
      const exit=hitSL?position.sl:position.target;
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-     const pnl=gross-fee;eq+=pnl;peak=Math.max(peak,eq);maxDD=Math.max(maxDD,peak-eq);
-     trades.push({pnl});position=null;
+     const pnl=gross-fee;eq+=pnl;peak=Math.max(peak,eq);
+     const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
+     trades.push({pnl,r:pnl/position.riskCash});position=null;
     }
    }
    if(!position){
     const side=strategyBacktestSignal(hist,name);
     if(side){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
-     if(dist>0&&goal>0){
+     if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=eq*riskPct/100,qty=riskCash/dist;
-      position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
+      position={side,entry,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal,entryIndex:i+1};
      }
     }
    }
   }
-  const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0);
-  results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,pf:gl?gp/gl:gp?'∞':'—'});
+  if(position)openAtEnd=1;
+  const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
+  results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd});
  }
- $('strategyBTReport').replaceChildren(...results.map(q=>{const el=document.createElement('div');el.className='strategy-card';const h=document.createElement('b');h.textContent=q.name;const state=document.createElement('div');state.className='state';state.textContent=q.count+' معامله · وین‌ریت '+(q.count?q.wr.toFixed(1)+'٪':'—');const detail=document.createElement('div');detail.className='detail';detail.textContent='سود/زیان خالص: '+(q.count?q.net.toFixed(2):'—')+' · افت سرمایه: '+(q.count?q.dd.toFixed(2):'—')+' · PF: '+q.pf+' · معاملات باز انتهای داده در آمار نیستند.';el.append(h,state,detail);return el}));
+ $('strategyBTReport').replaceChildren(...results.map(q=>{const el=document.createElement('div');el.className='strategy-card';const h=document.createElement('b');h.textContent=q.name;const state=document.createElement('div');state.className='state';state.textContent=q.count+' معامله بسته‌شده · وین‌ریت '+(q.count?q.wr.toFixed(1)+'٪':'—');const detail=document.createElement('div');detail.className='detail';detail.textContent='خالص: '+(q.count?q.net.toFixed(2):'—')+' · میانگین/معامله: '+(q.count?q.avgPnl.toFixed(2):'—')+' · میانگین R: '+(q.count?q.avgR.toFixed(2):'—')+' · بیشینه افت: '+(q.count?q.dd.toFixed(2)+' ('+q.ddPct.toFixed(1)+'٪)':'—')+' · PF: '+q.pf+' · زیان‌ها: '+q.losses+' · باز در انتها: '+q.openAtEnd+'. معاملات باز در آمار سود/زیان وارد نشده‌اند.';el.append(h,state,detail);return el}));
 }
 $('runStrategyBT').onclick=runStrategyBacktests;
 </script></body></html>
