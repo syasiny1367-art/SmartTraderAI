@@ -56,7 +56,7 @@ function detectAutomaticChannel(){
    const hs=highs.slice(-16),ls=lows.slice(-16);
    const slopes=pts=>{const a=[];for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[j].i-pts[i].i;if(dx)a.push((pts[j].v-pts[i].v)/dx)}return a};
    const sh=median(slopes(hs)),sl=median(slopes(ls)),slope=(sh+sl)/2;
-   if(!Number.isFinite(slope)||Math.abs(sh-sl)>Math.max(range/span*.85,Math.abs(data[end].c)*.000025))continue;
+   if(!Number.isFinite(slope)||Math.abs(sh-sl)>Math.max(range/span*.45,Math.abs(data[end].c)*.000015))continue;
    const ub=median(hs.map(p=>p.v-slope*p.i)),lb=median(ls.map(p=>p.v-slope*p.i)),width=ub-lb;
    if(!Number.isFinite(width)||width<=0||width>range*1.35||width<range*.01)continue;
    const tolerance=Math.max(width*.13,range*.002);
@@ -64,7 +64,10 @@ function detectAutomaticChannel(){
    const lowerTouches=ls.filter(p=>Math.abs(p.v-(slope*p.i+lb))<=tolerance);
    const bins=pts=>new Set(pts.map(p=>Math.min(3,Math.floor((p.i-start)/Math.max(1,span)*4)))).size;
    const upperSpread=bins(upperTouches),lowerSpread=bins(lowerTouches);
-   if(upperTouches.length<2||lowerTouches.length<2||upperSpread<2||lowerSpread<2)continue;
+   const touchSpan=pts=>pts.length>1?Math.max(...pts.map(p=>p.i))-Math.min(...pts.map(p=>p.i)):0;
+   // Two nearby pivots are not enough: each channel edge must be respected
+   // across a meaningful portion of the inspected interval.
+   if(upperTouches.length<2||lowerTouches.length<2||upperSpread<2||lowerSpread<2||touchSpan(upperTouches)<span*.18||touchSpan(lowerTouches)<span*.18)continue;
    let closeInside=0,wickInside=0,breaches=0;
    for(let k=0;k<slice.length;k++){
     const p=slice[k],mid=slope*(start+k),lo=mid+lb,hi=mid+ub;
@@ -81,7 +84,9 @@ function detectAutomaticChannel(){
    const touchScore=Math.min(30,(upperTouches.length+lowerTouches.length)*3);
    const spreadScore=(upperSpread+lowerSpread)*5;
    const quality=Math.max(0,20*(1-Math.min(1,fitError)));
-   const score=Math.min(99,Math.round(touchScore+spreadScore+coverage*22+wickCoverage*12+quality));
+   const lastTouchAge=Math.max(end-Math.max(...upperTouches.map(p=>p.i)),end-Math.max(...lowerTouches.map(p=>p.i)));
+   const recencyScore=Math.max(0,10*(1-Math.min(1,lastTouchAge/Math.max(1,span))));
+   const score=Math.min(99,Math.round(touchScore+spreadScore+coverage*22+wickCoverage*12+quality+recencyScore));
    const points=[{i:start,v:slope*start+ub},{i:end,v:slope*end+ub},{i:start,v:slope*start+lb}];
    candidates.push({points,direction:slope>0?'صعودی':'نزولی',touches:upperTouches.length+lowerTouches.length,width,coverage:Math.round(coverage*100),wickCoverage:Math.round(wickCoverage*100),score,span,pivotWindow:w});
   }
