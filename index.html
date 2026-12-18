@@ -423,13 +423,16 @@ function channelBreakoutAnalysis(channel=manualChannel||autoChannelProposal){
  if(age===0)return {state:'wait',side,source,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' در '+source+' تازه رخ داده؛ برای اعتبارسنجی منتظر بسته‌شدن کندل بعدی بمان.'};
  if(age>12)return {state:'expired',side,source,message:'سناریوی شکست '+source+' بیش از حد قدیمی است؛ برای جلوگیری از ورود دیرهنگام منقضی شد.'};
  const retestStart=breakout.index+1,retestEnd=end;
+ // Accept only the first clean retest after the breakout. Later repeated touches
+ // must not keep an old setup alive or move its stop farther away.
  let touch=-1,extreme=side==='BUY'?Infinity:-Infinity;
  for(let i=retestStart;i<=retestEnd;i++){
   const q=bars[i],line=boundary(i);
   const touched=side==='BUY'?q.l<=line+tol&&q.l>=line-tol*2:q.h>=line-tol&&q.h<=line+tol*2;
-  if(touched){touch=i;extreme=side==='BUY'?Math.min(extreme,q.l):Math.max(extreme,q.h)}
+  if(touched){touch=i;extreme=side==='BUY'?q.l:q.h;break}
  }
- if(touch<0)return {state:'wait',side,source,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' در '+source+' حفظ شده؛ منتظر پولبک کنترل‌شده به مرز شکسته‌شده هستیم.'};
+ if(touch<0)return {state:'wait',side,source,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' در '+source+' حفظ شده؛ منتظر اولین پولبک کنترل‌شده به مرز شکسته‌شده هستیم.'};
+ if(end-touch>5)return {state:'expired',side,source,index:breakout.index,retestIndex:touch,message:'پولبک کانال بیش از ۵ کندل قبل رخ داده و تأیید به‌موقع صادر نشده است؛ برای جلوگیری از ورود دیرهنگام سناریو منقضی شد.'};
  const last=bars[end],prev=bars[end-1],bull=last.c>last.o,bear=last.c<last.o;
  const held=side==='BUY'?last.c>upper(end):last.c<lower(end);
  const directional=side==='BUY'?bull:bear;
