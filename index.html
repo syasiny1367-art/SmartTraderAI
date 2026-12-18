@@ -36,9 +36,17 @@ function pushChannelUndo(snapshot=manualChannel){channelUndoStack.push(cloneChan
 function applyChannelHistory(stack,other,label){if(!stack.length){$('channelHint').textContent='موردی برای '+label+' وجود ندارد.';return}other.push(cloneChannel(manualChannel));if(other.length>30)other.shift();manualChannel=stack.pop();manualChannelMode=false;manualChannelPoints=[];persistChannelState();updateChannelPointFields();$('channelDraw').textContent='✏️ ترسیم کانال دستی';$('channelHint').textContent=label+' انجام شد.';if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades)}
 function undoChannel(){applyChannelHistory(channelUndoStack,channelRedoStack,'بازگردانی')}
 function redoChannel(){applyChannelHistory(channelRedoStack,channelUndoStack,'انجام مجدد')}
-function toggleChannelLock(){channelLocked=!channelLocked;$('channelLock').textContent=channelLocked?'🔓 بازکردن کانال':'🔒 قفل کانال';$('channelHint').textContent=channelLocked?'کانال قفل شد؛ زوم و جابه‌جایی نمودار فعال است.':'قفل کانال باز شد؛ نقاط و بدنه کانال قابل ویرایش‌اند.';}
+function channelSummary(channel=manualChannel){
+ if(!channel?.points||channel.points.length!==3)return '';
+ const [a,b,c]=channel.points,dx=b.i-a.i;if(!dx)return 'هندسه کانال نامعتبر است؛ دو نقطه اول را روی کندل‌های متفاوت قرار بده.';
+ const slope=(b.v-a.v)/dx,base=a.v-slope*a.i,offset=c.v-(slope*c.i+base);
+ const direction=Math.abs(slope)<Math.abs(a.v)*1e-8?'تقریباً افقی':slope>0?'صعودی':'نزولی';
+ const width=Math.abs(offset),pct=width/Math.max(Math.abs(c.v),1e-12)*100;
+ return 'وضعیت کانال: '+direction+' · فاصله دو مرز: '+width.toPrecision(5)+' ('+pct.toFixed(3)+'٪)';
+}
+function toggleChannelLock(){channelLocked=!channelLocked;$('channelLock').textContent=channelLocked?'🔓 بازکردن کانال':'🔒 قفل کانال';$('channelHint').textContent=(channelLocked?'کانال قفل شد؛ زوم و جابه‌جایی نمودار فعال است. ':'قفل کانال باز شد؛ نقاط و بدنه کانال قابل ویرایش‌اند. ')+channelSummary();}
 
-function reset(){manualChannel=null;channelUndoStack=[];channelRedoStack=[];manualChannelMode=false;manualChannelPoints=[];if($('channelDraw'))$('channelDraw').textContent='✏️ ترسیم کانال دستی';if($('channelHint'))$('channelHint').textContent='برای ترسیم، دکمه را بزن؛ سپس دو نقطه روی یک مرز کانال و نقطه سوم روی مرز مقابل انتخاب کن.';chartViews.price={count:100,end:0};chartViews.rsi={count:100,end:0};bars=[];['rsi','macd','ema','atr','volatility','div','structure','choch','liquidity','score'].forEach(x=>$(x).textContent='—');$('price').textContent='—';$('trend').textContent='نامشخص';$('signal').textContent='بدون سیگنال';$('badge').textContent='بدون داده معتبر';$('priceNote').textContent='برای این نماد و بازه، کندل بارگذاری نشده است.';$('patterns').textContent='پس از ورود داده، الگوها بررسی می‌شوند.';backtestTrades=[];draw([]);drawRSI([])}
+function reset(){manualChannel=null;channelUndoStack=[];channelRedoStack=[];channelLocked=false;if($('channelLock'))$('channelLock').textContent='🔒 قفل کانال';manualChannelMode=false;manualChannelPoints=[];if($('channelDraw'))$('channelDraw').textContent='✏️ ترسیم کانال دستی';if($('channelHint'))$('channelHint').textContent='برای ترسیم، دکمه را بزن؛ سپس دو نقطه روی یک مرز کانال و نقطه سوم روی مرز مقابل انتخاب کن.';chartViews.price={count:100,end:0};chartViews.rsi={count:100,end:0};bars=[];['rsi','macd','ema','atr','volatility','div','structure','choch','liquidity','score'].forEach(x=>$(x).textContent='—');$('price').textContent='—';$('trend').textContent='نامشخص';$('signal').textContent='بدون سیگنال';$('badge').textContent='بدون داده معتبر';$('priceNote').textContent='برای این نماد و بازه، کندل بارگذاری نشده است.';$('patterns').textContent='پس از ورود داده، الگوها بررسی می‌شوند.';backtestTrades=[];draw([]);drawRSI([])}
 function render(){ $('frames').replaceChildren();C[market].f.forEach(([v,t])=>{let b=document.createElement('button');b.className='frame'+(v===tf?' active':'');b.textContent=t;b.onclick=()=>{tf=v;render();reset();if(typeof loadLiveMarket==='function')loadLiveMarket()};$('frames').append(b)})}
 function select(m){market=m;tf=C[m].f[0][0];document.querySelectorAll('.market').forEach(b=>b.classList.toggle('active',b.dataset.m===m));$('title').textContent=C[m].title;$('iranPanel').hidden=m!=='iran';$('symbol').replaceChildren(...C[m].s.map(s=>{let o=document.createElement('option');o.textContent=s;return o}));render();reset();$('rules').textContent='امتیاز هم‌جهتی از ۷ محاسبه می‌شود: ورود RSI به ناحیه، روند، واگرایی، سوییپ نقدینگی، شکست ساختار، الگو و جهت MACD. این امتیاز احتمال موفقیت یا تضمین سود نیست؛ فقط تعداد تأییدیه‌های همسو را نشان می‌دهد.';if(typeof loadLiveMarket==='function')loadLiveMarket()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>select(b.dataset.m));
@@ -237,10 +245,11 @@ $('channelDraw').addEventListener('click',()=>{
 });
 $('channelRegister').addEventListener('click',()=>{
  if(!manualChannel||manualChannel.points?.length!==3){$('channelHint').textContent='ابتدا با ترسیم دستی سه نقطه کانال را مشخص کن؛ سپس ثبت کانال را بزن.';return}
+ if(!manualChannel.points.every(p=>Number.isFinite(p.i)&&Number.isFinite(p.v))||manualChannel.points[0].i===manualChannel.points[1].i){$('channelHint').textContent='سه نقطه معتبر نیستند؛ دو نقطه اول باید روی کندل‌های متفاوت باشند.';return}
  manualChannel={points:manualChannel.points.map(p=>({i:p.i,v:p.v}))};
  manualChannelMode=false;manualChannelPoints=[];saveManualChannel();
  $('channelDraw').textContent='✏️ ترسیم کانال دستی';
- $('channelHint').textContent='کانال ثبت شد و روی نمودار اعمال شد. برای نگهداری پس از بستن صفحه، «ذخیره کانال» را هم بزن.';
+ $('channelHint').textContent='کانال ثبت شد و به‌صورت خودکار ذخیره شد. '+channelSummary();
  if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 });
 $('channelUndo').addEventListener('click',undoChannel);
@@ -254,7 +263,7 @@ function nudgeChannelPoint(axis,delta){
  pushChannelUndo(manualChannel);
  if(axis==='i')point.i=Math.max(0,Math.min(Math.max(0,bars.length-1),point.i+delta));
  else point.v+=step*delta;
- saveManualChannel();$('channelHint').textContent='نقطه '+(idx+1)+' با گام دقیق تنظیم شد؛ برای بازگشت از دکمه بازگشت استفاده کن.';updateChannelPointFields();
+ saveManualChannel();$('channelHint').textContent='نقطه '+(idx+1)+' با گام دقیق تنظیم شد. '+channelSummary();updateChannelPointFields();
  draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 }
 $('channelPointLeft').addEventListener('click',()=>nudgeChannelPoint('i',-1));
@@ -270,15 +279,15 @@ function applyChannelPointFields(){
  if(!manualChannel||manualChannel.points?.length!==3){$('channelHint').textContent='ابتدا کانال را ترسیم کن.';return}
  const idx=Number($('channelPointSelect').value)||0,p=manualChannel.points[idx],rawI=$('channelPointIndex').value,rawV=$('channelPointPrice').value;
  const nextI=rawI===''?p.i:Number(rawI),nextV=rawV===''?p.v:Number(rawV);
- if(!Number.isFinite(nextI)||!Number.isFinite(nextV)||nextI<0||nextI>bars.length-1){$('channelHint').textContent='شماره کندل یا قیمت واردشده معتبر نیست.';return}
- pushChannelUndo(manualChannel);p.i=nextI;p.v=nextV;saveManualChannel();$('channelHint').textContent='مختصات دقیق نقطه '+(idx+1)+' اعمال و ذخیره شد.';updateChannelPointFields();draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
+ if(!Number.isFinite(nextI)||!Number.isInteger(nextI)||!Number.isFinite(nextV)||nextI<0||nextI>bars.length-1){$('channelHint').textContent='شماره کندل یا قیمت واردشده معتبر نیست.';return}
+ pushChannelUndo(manualChannel);p.i=nextI;p.v=nextV;saveManualChannel();$('channelHint').textContent='مختصات دقیق نقطه '+(idx+1)+' اعمال و ذخیره شد. '+channelSummary();updateChannelPointFields();draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 }
 $('channelPointSelect').addEventListener('change',updateChannelPointFields);
 $('channelPointApply').addEventListener('click',applyChannelPointFields);
 
 $('channelSave').addEventListener('click',()=>{
  if(!manualChannel||manualChannel.points?.length!==3){$('channelHint').textContent='کانالی برای ذخیره وجود ندارد؛ ابتدا سه نقطه را ترسیم و ثبت کن.';return}
- try{localStorage.setItem(channelStorageKey(),JSON.stringify(manualChannel));$('channelHint').textContent='کانال با موفقیت در حافظه همین مرورگر ذخیره شد و با انتخاب همین نماد و تایم‌فریم بازیابی می‌شود.'}
+ try{saveManualChannel();$('channelHint').textContent='کانال همراه با لنگر زمانی کندل‌ها ذخیره شد و پس از دریافت دوباره داده‌ها بازیابی می‌شود. '+channelSummary()}
  catch(e){$('channelHint').textContent='ذخیره‌سازی مرورگر انجام نشد؛ ممکن است حافظه محلی مرورگر محدود یا غیرفعال باشد.'}
 });
 $('channelClear').addEventListener('click',()=>{
@@ -309,7 +318,7 @@ $('priceViewport').addEventListener('click',e=>{
   }
   pushChannelUndo(manualChannel);manualChannel={points:manualChannelPoints.slice()};saveManualChannel();manualChannelMode=false;manualChannelPoints=[];
   $('channelDraw').textContent='✏️ ترسیم کانال دستی';
-  $('channelHint').textContent='کانال آماده و قابل ویرایش است: خط میانی (میدلاین) به‌صورت خط‌چین نمایش داده می‌شود. دستگیره‌های ۱، ۲ و ۳ را بکش تا شیب و عرض کانال تغییر کند. برای زوم و حرکت، فضای خالی نمودار را بکش.';
+  $('channelHint').textContent='کانال آماده است؛ میدلاین خط‌چین و ذخیره‌سازی خودکار فعال است. '+channelSummary();
  }else $('channelHint').textContent='نقطه '+(manualChannelPoints.length+1)+' از ۳ انتخاب شد.';
  if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 });
