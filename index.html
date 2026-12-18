@@ -101,7 +101,7 @@ function runAutomaticChannelDetection(){
 $('channelAutoDetect').addEventListener('click',runAutomaticChannelDetection);
 $('channelAutoApply').addEventListener('click',()=>{
  if(!autoChannelProposal)return;
- pushChannelUndo(manualChannel);manualChannel=cloneChannel(autoChannelProposal);saveManualChannel();channelLocked=false;
+ pushChannelUndo(manualChannel);manualChannel=cloneChannel(autoChannelProposal);autoChannelProposal=null;$('channelAutoApply').disabled=true;saveManualChannel();channelLocked=false;
  $('channelLock').textContent='🔒 قفل کانال';$('channelHint').textContent='پیشنهاد کانال خودکار اعمال و ذخیره شد. '+channelSummary();
  if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 });
