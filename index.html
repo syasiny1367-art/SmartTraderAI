@@ -608,9 +608,21 @@ function analyze(a){
   const q=detectedDivs.at(-1);
   div=q.kind+' · '+(q.confirmed?'تأیید روند و کندل':'در انتظار تأیید روند و کندل');
  }
- let sig='بدون سیگنال';
- if(r>=10&&r<=30&&trendDir==='صعودی'&&priceConfirmed&&detectedDivs.some(q=>q.bull&&q.confirmed))sig='آماده بررسی BUY';
- if(r>=80&&r<=100&&trendDir==='نزولی'&&priceConfirmed&&detectedDivs.some(q=>!q.bull&&q.confirmed))sig='آماده بررسی SELL';
+ const bullDiv=detectedDivs.some(q=>q.bull&&q.confirmed),bearDiv=detectedDivs.some(q=>!q.bull&&q.confirmed);
+ const bullSweep=liq.includes('سوییپ نقدینگی کف'),bearSweep=liq.includes('سوییپ نقدینگی سقف');
+ const bullStructure=structure.includes('صعودی')&&(structure.startsWith('BOS')||structure.startsWith('CHoCH'));
+ const bearStructure=structure.includes('نزولی')&&(structure.startsWith('BOS')||structure.startsWith('CHoCH'));
+ const bullMomentum=m>0,bearMomentum=m<0;
+ const bullConfirmations=[bullDiv,bullSweep,bullStructure,bullMomentum].filter(Boolean).length;
+ const bearConfirmations=[bearDiv,bearSweep,bearStructure,bearMomentum].filter(Boolean).length;
+ let sig='بدون سیگنال',signalReason='';
+ if(r>=10&&r<=30){
+  if(trendDir==='صعودی'&&priceConfirmed&&bullConfirmations>=1)sig='آماده بررسی BUY';
+  else signalReason='BUY: '+(trendDir!=='صعودی'?'روند EMA هنوز صعودی نیست؛ ':'')+(!priceConfirmed?'قیمت بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید دوم لازم است (واگرایی/سوییپ/BOS/مومنتوم)':'');
+ }else if(r>=80&&r<=100){
+  if(trendDir==='نزولی'&&priceConfirmed&&bearConfirmations>=1)sig='آماده بررسی SELL';
+  else signalReason='SELL: '+(trendDir!=='نزولی'?'روند EMA هنوز نزولی نیست؛ ':'')+(!priceConfirmed?'قیمت زیر EMA20 تثبیت نشده؛ ':'')+(bearConfirmations<1?'تأیید دوم لازم است (واگرایی/سوییپ/BOS/مومنتوم)':'');
+ }else signalReason='RSI خارج از محدوده ورود است؛ BUY فقط ۱۰–۳۰ و SELL فقط ۸۰–۱۰۰.';
  let pats=patterns(a,p),score=0;
  const hasPattern=pats.length>0&&pats[0][0]!=='الگوی کلاسیک تأییدشده یافت نشد';
  if((r>=10&&r<=30)||(r>=80&&r<=100))score++;
@@ -620,9 +632,9 @@ function analyze(a){
  if(structure.startsWith('BOS'))score++;
  if(hasPattern)score++;
  if((trendDir==='صعودی'&&m>0)||(trendDir==='نزولی'&&m<0))score++;
- return{r,e20,e50,m,atr,atrPct:atr/last.c*100,trend,structure,choch,liq,div,sig,score,pats}
+ return{r,e20,e50,m,atr,atrPct:atr/last.c*100,trend,structure,choch,liq,div,sig,signalReason,score,pats}
 }
-function show(a){if(a.length<55)throw Error('حداقل ۵۵ کندل معتبر لازم است.');autoChannelProposal=null;if($('channelAutoApply'))$('channelAutoApply').disabled=true;let z=analyze(a);bars=a;if(!manualChannel)manualChannel=restoreManualChannel();manualChannel=remapChannelToBars(manualChannel);$('price').textContent=a.at(-1).c.toLocaleString('en-US',{maximumFractionDigits:6});$('rsi').textContent=z.r.toFixed(1);$('macd').textContent=z.m.toFixed(5);$('ema').textContent=z.e20.toFixed(4)+' / '+z.e50.toFixed(4);$('atr').textContent=z.atr===null?'—':z.atr.toFixed(5);$('volatility').textContent=z.atr===null?'—':z.atrPct.toFixed(2)+'٪ از قیمت';$('trend').textContent=z.trend;$('div').textContent=z.div;$('structure').textContent=z.structure;$('choch').textContent=z.choch;$('liquidity').textContent=z.liq;$('signal').textContent=z.sig;$('score').textContent=z.score+'/۷';$('badge').textContent='تحلیل داده ورودی';$('priceNote').textContent=a.length+' کندل پردازش شد · '+$('symbol').value+' · '+tf;$('patterns').replaceChildren(...z.pats.map(([t,d])=>{let n=document.createElement('div');n.className='pattern';let b=document.createElement('b');b.textContent=t;n.append(b,document.createElement('br'),d);return n}));if(chartViews.price.end===0)chartViews.price.end=a.length;if(chartViews.rsi.end===0)chartViews.rsi.end=Math.max(0,a.length-14);draw(a,z,backtestTrades);drawRSI(a);$('status').textContent='● داده فایل دریافت شد'}
+function show(a){if(a.length<55)throw Error('حداقل ۵۵ کندل معتبر لازم است.');autoChannelProposal=null;if($('channelAutoApply'))$('channelAutoApply').disabled=true;let z=analyze(a);bars=a;if(!manualChannel)manualChannel=restoreManualChannel();manualChannel=remapChannelToBars(manualChannel);$('price').textContent=a.at(-1).c.toLocaleString('en-US',{maximumFractionDigits:6});$('rsi').textContent=z.r.toFixed(1);$('macd').textContent=z.m.toFixed(5);$('ema').textContent=z.e20.toFixed(4)+' / '+z.e50.toFixed(4);$('atr').textContent=z.atr===null?'—':z.atr.toFixed(5);$('volatility').textContent=z.atr===null?'—':z.atrPct.toFixed(2)+'٪ از قیمت';$('trend').textContent=z.trend;$('div').textContent=z.div;$('structure').textContent=z.structure;$('choch').textContent=z.choch;$('liquidity').textContent=z.liq;$('signal').textContent=z.sig;$('score').textContent=z.score+'/۷';$('rules').textContent='قواعد RSI حفظ شد: BUY فقط در ۱۰–۳۰ و SELL فقط در ۸۰–۱۰۰. شرط تأیید: هم‌جهتی EMA و تثبیت قیمت، به‌علاوه حداقل یکی از واگرایی تأییدشده، سوییپ نقدینگی، شکست ساختار یا مومنتوم MACD. '+(z.sig==='بدون سیگنال'?'علت فعلی: '+z.signalReason:'وضعیت: '+z.sig+'؛ حد ضرر و هدف باید پیش از معامله بررسی شوند.');$('badge').textContent='تحلیل داده ورودی';$('priceNote').textContent=a.length+' کندل پردازش شد · '+$('symbol').value+' · '+tf;$('patterns').replaceChildren(...z.pats.map(([t,d])=>{let n=document.createElement('div');n.className='pattern';let b=document.createElement('b');b.textContent=t;n.append(b,document.createElement('br'),d);return n}));if(chartViews.price.end===0)chartViews.price.end=a.length;if(chartViews.rsi.end===0)chartViews.rsi.end=Math.max(0,a.length-14);draw(a,z,backtestTrades);drawRSI(a);$('status').textContent='● داده فایل دریافت شد'}
 function normalize(d){let a=Array.isArray(d)?d:(d.candles||d.points||d.data||[]);return a.map(v=>{let rawTime=v.t??v.time??v.timestamp??v.openTime??v.open_time,t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;return{o:+(v.o??v.open??v.c??v.close),h:+(v.h??v.high??v.c??v.close),l:+(v.l??v.low??v.c??v.close),c:+(v.c??v.close),t}}).filter(v=>[v.o,v.h,v.l,v.c].every(Number.isFinite)&&v.h>=v.l&&v.c>0)}
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>loadLiveMarket();$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
