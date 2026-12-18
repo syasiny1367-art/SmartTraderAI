@@ -833,7 +833,7 @@ function runStrategyBacktests(){
     }
    }
   }
-  if(position)openAtEnd=1;
+  if(position){openAtEnd=1;const mark=bars.at(-1).c;position={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty};}
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
   results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,trades,openPosition:position});
  }
@@ -860,14 +860,14 @@ function runStrategyBacktests(){
   ['#','جهت','ورود','خروج','قیمت ورود','قیمت خروج','حد ضرر','حد سود','نتیجه','سود/زیان','R'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th)});head.append(hr);table.append(head);
   const body=document.createElement('tbody');
   q.trades.forEach((t,i)=>{const tr=document.createElement('tr');const vals=[i+1,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry.toFixed(5),t.exit.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),t.exitReason,t.pnl.toFixed(2),t.r.toFixed(2)];vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===9)td.className=t.pnl>=0?'profit':'loss';tr.append(td)});body.append(tr)});
-  if(q.openPosition){const t=q.openPosition,tr=document.createElement('tr');const vals=['—',t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),'باز',t.entry.toFixed(5),'—',t.sl.toFixed(5),t.target.toFixed(5),'باز','—','—'];vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr)}
+  if(q.openPosition){const t=q.openPosition,tr=document.createElement('tr');const vals=['—',t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),'باز',t.entry.toFixed(5),t.markPrice.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),'باز · شناور',t.unrealizedPnl.toFixed(2),'—'];vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr)}
   if(!q.trades.length&&!q.openPosition){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=11;td.textContent='در بازه داده‌شده معامله‌ای ثبت نشده است.';tr.append(td);body.append(tr)}
   table.append(body);tableWrap.append(table);fold.append(tableWrap);
   const exportBtn=document.createElement('button');exportBtn.type='button';exportBtn.className='trade-export';exportBtn.textContent='خروجی CSV معاملات این استراتژی';
   exportBtn.addEventListener('click',()=>{
    const rows=[['شماره','استراتژی','جهت','زمان ورود','زمان خروج','قیمت ورود','قیمت خروج','حد ضرر','حد سود','وضعیت خروج','سود/زیان','R']];
    q.trades.forEach((t,i)=>rows.push([i+1,q.name,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry,t.exit,t.sl,t.target,t.exitReason,t.pnl,t.r]));
-   if(q.openPosition){const t=q.openPosition;rows.push(['',q.name,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),'',t.entry,'',t.sl,t.target,'باز','',''])}
+   if(q.openPosition){const t=q.openPosition;rows.push(['',q.name,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),'',t.entry,t.markPrice,t.sl,t.target,'باز · سود/زیان شناور',t.unrealizedPnl,''])}
    const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
    a.href=url;a.download='SmartTraderAI_'+q.name.replace(/[^\\p{L}\\p{N}-]+/gu,'_')+'_trades.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
