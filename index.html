@@ -37,37 +37,45 @@ function applyChannelHistory(stack,other,label){if(!stack.length){$('channelHint
 function undoChannel(){applyChannelHistory(channelUndoStack,channelRedoStack,'بازگردانی')}
 function redoChannel(){applyChannelHistory(channelRedoStack,channelUndoStack,'انجام مجدد')}
 function detectAutomaticChannel(){
- const data=bars;if(data.length<35)return null;
+ const data=bars;if(data.length<40)return null;
  const end=data.length-1,start=Math.max(0,end-179),slice=data.slice(start,end+1),w=3,highs=[],lows=[];
  for(let i=w;i<slice.length-w;i++){
   const p=slice[i];let isHigh=true,isLow=true;
   for(let k=1;k<=w;k++){if(p.h<slice[i-k].h||p.h<=slice[i+k].h)isHigh=false;if(p.l>slice[i-k].l||p.l>=slice[i+k].l)isLow=false}
   if(isHigh)highs.push({i:i+start,v:p.h});if(isLow)lows.push({i:i+start,v:p.l});
  }
- if(highs.length<3||lows.length<3)return null;
- const fit=pts=>{const n=pts.length,mx=pts.reduce((a,p)=>a+p.i,0)/n,my=pts.reduce((a,p)=>a+p.v,0)/n;let den=0,num=0;for(const p of pts){den+=(p.i-mx)**2;num+=(p.i-mx)*(p.v-my)}return den?num/den:0};
- const hs=highs.slice(-12),ls=lows.slice(-12),slope=(fit(hs)+fit(ls))/2;
- const upper=hs.map(p=>p.v-slope*p.i).sort((a,b)=>a-b),lower=ls.map(p=>p.v-slope*p.i).sort((a,b)=>a-b);
- const median=a=>a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
- const ub=median(upper),lb=median(lower),width=ub-lb;
+ if(highs.length<4||lows.length<4)return null;
+ const hs=highs.slice(-14),ls=lows.slice(-14);
+ const median=a=>{const q=a.slice().sort((x,y)=>x-y);return q.length%2?q[(q.length-1)/2]:(q[q.length/2-1]+q[q.length/2])/2};
+ // Theil-Sen: median of pairwise pivot slopes, less sensitive to one abnormal wick.
+ const slopes=[];
+ for(const pts of [hs,ls])for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[j].i-pts[i].i;if(dx)slopes.push((pts[j].v-pts[i].v)/dx)}
+ if(slopes.length<8)return null;
+ const slope=median(slopes),ub=median(hs.map(p=>p.v-slope*p.i)),lb=median(ls.map(p=>p.v-slope*p.i)),width=ub-lb;
  if(!Number.isFinite(width)||width<=0)return null;
  const recent=data.slice(start),range=Math.max(...recent.map(p=>p.h))-Math.min(...recent.map(p=>p.l));
- if(width>range*1.5||width<range*.015)return null;
- const tolerance=Math.max(width*.12,range*.002),touch=(pts,b)=>pts.filter(p=>Math.abs(p.v-(slope*p.i+b))<=tolerance).length;
- const ht=touch(hs,ub),lt=touch(ls,lb);
- if(ht<2||lt<2)return null;
- const span=end-start;if(span<20)return null;
- const p1={i:start,v:slope*start+ub},p2={i:end,v:slope*end+ub},p3={i:start,v:slope*start+lb};
- const drift=slope*span,threshold=Math.max(Math.abs(data[end].c)*.00015,range*.025);
+ if(!Number.isFinite(range)||range<=0||width>range*1.25||width<range*.012)return null;
+ const tolerance=Math.max(width*.14,range*.0025);
+ const touchPoints=(pts,b)=>pts.filter(p=>Math.abs(p.v-(slope*p.i+b))<=tolerance);
+ const hu=touchPoints(hs,ub),lo=touchPoints(ls,lb),span=Math.max(1,end-start);
+ const spread=pts=>new Set(pts.map(p=>Math.min(2,Math.floor((p.i-start)/span*3)))).size;
+ if(hu.length<3||lo.length<3||spread(hu)<2||spread(lo)<2)return null;
+ // Reject a visually parallel pair that does not contain most candle closes.
+ const covered=recent.filter((p,k)=>{const mid=slope*(start+k),low=mid+lb-tolerance*1.8,high=mid+ub+tolerance*1.8;return p.c>=low&&p.c<=high}).length;
+ const coverage=covered/recent.length;
+ if(coverage<.68)return null;
+ const drift=slope*span,threshold=Math.max(Math.abs(data[end].c)*.00012,range*.02);
  if(Math.abs(drift)<threshold)return null;
- return {points:[p1,p2,p3],direction:slope>0?'صعودی':'نزولی',touches:ht+lt,width,score:Math.min(99,Math.round((ht+lt)*9+Math.min(25,span/6)))};
+ const p1={i:start,v:slope*start+ub},p2={i:end,v:slope*end+ub},p3={i:start,v:slope*start+lb};
+ const score=Math.min(99,Math.round(hu.length*5+lo.length*5+coverage*30+Math.min(20,Math.abs(drift)/range*20)));
+ return {points:[p1,p2,p3],direction:slope>0?'صعودی':'نزولی',touches:hu.length+lo.length,width,coverage:Math.round(coverage*100),score};
 }
 function runAutomaticChannelDetection(){
  autoChannelProposal=detectAutomaticChannel();
  const apply=$('channelAutoApply');
  apply.disabled=!autoChannelProposal;
  if(!autoChannelProposal){$('channelHint').textContent='کانال معتبر و موازی با تماس کافی در داده‌های فعلی پیدا نشد. زوم یا بازه داده را تغییر بده و دوباره بررسی کن.';}
- else{$('channelHint').textContent='پیشنهاد کانال '+autoChannelProposal.direction+' شناسایی شد · '+autoChannelProposal.touches+' تماس با مرزها · امتیاز ساختاری '+autoChannelProposal.score+'/۹۹. برای جایگزینی کانال فعلی، «اعمال پیشنهاد» را بزن.';}
+ else{$('channelHint').textContent='پیشنهاد کانال '+autoChannelProposal.direction+' شناسایی شد · '+autoChannelProposal.touches+' تماس در چند بخش نمودار · پوشش قیمت '+autoChannelProposal.coverage+'٪ · امتیاز ساختاری '+autoChannelProposal.score+'/۹۹. برای جایگزینی کانال فعلی، «اعمال پیشنهاد» را بزن.';}
  if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 }
 $('channelAutoDetect').addEventListener('click',runAutomaticChannelDetection);
@@ -521,7 +529,7 @@ function analyze(a){
  if((trendDir==='صعودی'&&m>0)||(trendDir==='نزولی'&&m<0))score++;
  return{r,e20,e50,m,atr,atrPct:atr/last.c*100,trend,structure,choch,liq,div,sig,score,pats}
 }
-function show(a){if(a.length<55)throw Error('حداقل ۵۵ کندل معتبر لازم است.');let z=analyze(a);bars=a;if(!manualChannel)manualChannel=restoreManualChannel();manualChannel=remapChannelToBars(manualChannel);$('price').textContent=a.at(-1).c.toLocaleString('en-US',{maximumFractionDigits:6});$('rsi').textContent=z.r.toFixed(1);$('macd').textContent=z.m.toFixed(5);$('ema').textContent=z.e20.toFixed(4)+' / '+z.e50.toFixed(4);$('atr').textContent=z.atr===null?'—':z.atr.toFixed(5);$('volatility').textContent=z.atr===null?'—':z.atrPct.toFixed(2)+'٪ از قیمت';$('trend').textContent=z.trend;$('div').textContent=z.div;$('structure').textContent=z.structure;$('choch').textContent=z.choch;$('liquidity').textContent=z.liq;$('signal').textContent=z.sig;$('score').textContent=z.score+'/۷';$('badge').textContent='تحلیل داده ورودی';$('priceNote').textContent=a.length+' کندل پردازش شد · '+$('symbol').value+' · '+tf;$('patterns').replaceChildren(...z.pats.map(([t,d])=>{let n=document.createElement('div');n.className='pattern';let b=document.createElement('b');b.textContent=t;n.append(b,document.createElement('br'),d);return n}));if(chartViews.price.end===0)chartViews.price.end=a.length;if(chartViews.rsi.end===0)chartViews.rsi.end=Math.max(0,a.length-14);draw(a,z,backtestTrades);drawRSI(a);$('status').textContent='● داده فایل دریافت شد'}
+function show(a){if(a.length<55)throw Error('حداقل ۵۵ کندل معتبر لازم است.');autoChannelProposal=null;if($('channelAutoApply'))$('channelAutoApply').disabled=true;let z=analyze(a);bars=a;if(!manualChannel)manualChannel=restoreManualChannel();manualChannel=remapChannelToBars(manualChannel);$('price').textContent=a.at(-1).c.toLocaleString('en-US',{maximumFractionDigits:6});$('rsi').textContent=z.r.toFixed(1);$('macd').textContent=z.m.toFixed(5);$('ema').textContent=z.e20.toFixed(4)+' / '+z.e50.toFixed(4);$('atr').textContent=z.atr===null?'—':z.atr.toFixed(5);$('volatility').textContent=z.atr===null?'—':z.atrPct.toFixed(2)+'٪ از قیمت';$('trend').textContent=z.trend;$('div').textContent=z.div;$('structure').textContent=z.structure;$('choch').textContent=z.choch;$('liquidity').textContent=z.liq;$('signal').textContent=z.sig;$('score').textContent=z.score+'/۷';$('badge').textContent='تحلیل داده ورودی';$('priceNote').textContent=a.length+' کندل پردازش شد · '+$('symbol').value+' · '+tf;$('patterns').replaceChildren(...z.pats.map(([t,d])=>{let n=document.createElement('div');n.className='pattern';let b=document.createElement('b');b.textContent=t;n.append(b,document.createElement('br'),d);return n}));if(chartViews.price.end===0)chartViews.price.end=a.length;if(chartViews.rsi.end===0)chartViews.rsi.end=Math.max(0,a.length-14);draw(a,z,backtestTrades);drawRSI(a);$('status').textContent='● داده فایل دریافت شد'}
 function normalize(d){let a=Array.isArray(d)?d:(d.candles||d.points||d.data||[]);return a.map(v=>{let rawTime=v.t??v.time??v.timestamp??v.openTime??v.open_time,t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;return{o:+(v.o??v.open??v.c??v.close),h:+(v.h??v.high??v.c??v.close),l:+(v.l??v.low??v.c??v.close),c:+(v.c??v.close),t}}).filter(v=>[v.o,v.h,v.l,v.c].every(Number.isFinite)&&v.h>=v.l&&v.c>0)}
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>loadLiveMarket();$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
