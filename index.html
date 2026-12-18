@@ -173,7 +173,8 @@ function divergencePairs(a){
   }
   if(kind){
    const candleOk=bull?last.c>last.o&&last.c>prev.h:last.c<last.o&&last.c<prev.l;
-   out.push({u,v,ru,rv,kind,type,trendOk,candleOk,confirmed:trendOk&&candleOk});
+   const confirmedAtIndex=v.i+2;
+   if(confirmedAtIndex<=a.length-1)out.push({u,v,ru,rv,kind,type,trendOk,candleOk,confirmed:trendOk&&candleOk,confirmedAtIndex});
   }
  };
  add(p.h,'high');add(p.l,'low');
@@ -697,7 +698,7 @@ function runBacktest(){
  if(!((mode==='atr'?atrMult>0&&rr>0:sl>0&&tp>0)&&fee>=0&&initial>0&&riskPct>0&&riskPct<=10)){ $('btReport').textContent='پارامترهای حد ضرر/سود نامعتبر است؛ ریسک باید بین ۰ تا ۱۰ درصد باشد.';return}
  let trades=[],position=null,equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,maxLossStreak=0;
  let previousRSI=null,armedBuy=true,armedSell=true;
- for(let i=60;i<bars.length-1;i++){
+ for(let i=60;i<bars.length;i++){
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
   if(position){
    let exit=null,reason='';
@@ -755,7 +756,7 @@ function strategyBacktestSignal(hist,strategy){
  }
  if(strategy==='واگرایی RSI'){
   const d=divergencePairs(hist),q=d.at(-1);
-  if(q&&q.confirmed)return q.bull?'BUY':'SELL';
+  if(q&&q.confirmed&&q.v&&q.v.i+2<=hist.length-1)return q.bull?'BUY':'SELL';
  }
  if(strategy==='سوییپ نقدینگی'){
   const p=swings(hist),h=p.h.at(-1),l=p.l.at(-1);
@@ -796,7 +797,7 @@ function runStrategyBacktests(){
      position=null;
     }
    }
-   if(!position){
+   if(!position&&i<bars.length-1){
     const side=strategyBacktestSignal(hist,name);
     if(side){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
