@@ -393,7 +393,7 @@ $('priceViewport').addEventListener('click',e=>{
  if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 });
 
-function channelBreakoutAnalysis(channel=manualChannel||autoChannelProposal){
+function channelBreakoutAnalysis(channel=manualChannel){
  if(!channel?.points||channel.points.length!==3||bars.length<30)return null;
  const source=channel===manualChannel?'کانال دستی':'کانال پیشنهادی خودکار';
  const [p1,p2,p3]=channel.points,dx=p2.i-p1.i;if(!dx)return null;
@@ -461,7 +461,7 @@ function draw(a,z=null,trades=[]){
  const channelSignal=channelBreakoutAnalysis();
  const signalPanel=$('channelTradeSignal');
  if(signalPanel){
-  if(!channelSignal)signalPanel.textContent='برای بررسی شکست و پولبک، ابتدا کانال را ترسیم یا تشخیص بده.';
+  if(!channelSignal)signalPanel.textContent=manualChannel?'کانال ثبت‌شده آماده بررسی است.':'پیشنهاد خودکار فقط پیش‌نمایش است؛ برای تحلیل شکست و پولبک، ابتدا آن را اعمال یا کانال را دستی ثبت کن.';
   else if(channelSignal.state==='confirmed')signalPanel.textContent=channelSignal.message+' · ورود: '+channelSignal.entry.toPrecision(7)+' · حد ضرر: '+channelSignal.stop.toPrecision(7)+' · هدف: '+channelSignal.target.toPrecision(7);
   else signalPanel.textContent=channelSignal.message;
  }
