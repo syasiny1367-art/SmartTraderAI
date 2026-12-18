@@ -37,45 +37,65 @@ function applyChannelHistory(stack,other,label){if(!stack.length){$('channelHint
 function undoChannel(){applyChannelHistory(channelUndoStack,channelRedoStack,'بازگردانی')}
 function redoChannel(){applyChannelHistory(channelRedoStack,channelUndoStack,'انجام مجدد')}
 function detectAutomaticChannel(){
- const data=bars;if(data.length<40)return null;
- const end=data.length-1,start=Math.max(0,end-179),slice=data.slice(start,end+1),w=3,highs=[],lows=[];
- for(let i=w;i<slice.length-w;i++){
-  const p=slice[i];let isHigh=true,isLow=true;
-  for(let k=1;k<=w;k++){if(p.h<slice[i-k].h||p.h<=slice[i+k].h)isHigh=false;if(p.l>slice[i-k].l||p.l>=slice[i+k].l)isLow=false}
-  if(isHigh)highs.push({i:i+start,v:p.h});if(isLow)lows.push({i:i+start,v:p.l});
- }
- if(highs.length<4||lows.length<4)return null;
- const hs=highs.slice(-14),ls=lows.slice(-14);
+ const data=bars;if(data.length<45)return null;
  const median=a=>{const q=a.slice().sort((x,y)=>x-y);return q.length%2?q[(q.length-1)/2]:(q[q.length/2-1]+q[q.length/2])/2};
- // Theil-Sen: median of pairwise pivot slopes, less sensitive to one abnormal wick.
- const slopes=[];
- for(const pts of [hs,ls])for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[j].i-pts[i].i;if(dx)slopes.push((pts[j].v-pts[i].v)/dx)}
- if(slopes.length<8)return null;
- const slope=median(slopes),ub=median(hs.map(p=>p.v-slope*p.i)),lb=median(ls.map(p=>p.v-slope*p.i)),width=ub-lb;
- if(!Number.isFinite(width)||width<=0)return null;
- const recent=data.slice(start),range=Math.max(...recent.map(p=>p.h))-Math.min(...recent.map(p=>p.l));
- if(!Number.isFinite(range)||range<=0||width>range*1.25||width<range*.012)return null;
- const tolerance=Math.max(width*.14,range*.0025);
- const touchPoints=(pts,b)=>pts.filter(p=>Math.abs(p.v-(slope*p.i+b))<=tolerance);
- const hu=touchPoints(hs,ub),lo=touchPoints(ls,lb),span=Math.max(1,end-start);
- const spread=pts=>new Set(pts.map(p=>Math.min(2,Math.floor((p.i-start)/span*3)))).size;
- if(hu.length<3||lo.length<3||spread(hu)<2||spread(lo)<2)return null;
- // Reject a visually parallel pair that does not contain most candle closes.
- const covered=recent.filter((p,k)=>{const mid=slope*(start+k),low=mid+lb-tolerance*1.8,high=mid+ub+tolerance*1.8;return p.c>=low&&p.c<=high}).length;
- const coverage=covered/recent.length;
- if(coverage<.68)return null;
- const drift=slope*span,threshold=Math.max(Math.abs(data[end].c)*.00012,range*.02);
- if(Math.abs(drift)<threshold)return null;
- const p1={i:start,v:slope*start+ub},p2={i:end,v:slope*end+ub},p3={i:start,v:slope*start+lb};
- const score=Math.min(99,Math.round(hu.length*5+lo.length*5+coverage*30+Math.min(20,Math.abs(drift)/range*20)));
- return {points:[p1,p2,p3],direction:slope>0?'صعودی':'نزولی',touches:hu.length+lo.length,width,coverage:Math.round(coverage*100),score};
+ const candidates=[];
+ for(const spanWanted of [90,120,180]){
+  const end=data.length-1,start=Math.max(0,end-spanWanted+1),slice=data.slice(start,end+1),span=end-start;
+  if(span<40)continue;
+  const range=Math.max(...slice.map(p=>p.h))-Math.min(...slice.map(p=>p.l));
+  if(!Number.isFinite(range)||range<=0)continue;
+  for(const w of [2,3,4]){
+   const highs=[],lows=[];
+   for(let i=w;i<slice.length-w;i++){
+    const p=slice[i];let isHigh=true,isLow=true;
+    for(let k=1;k<=w;k++){if(p.h<slice[i-k].h||p.h<=slice[i+k].h)isHigh=false;if(p.l>slice[i-k].l||p.l>=slice[i+k].l)isLow=false}
+    if(isHigh)highs.push({i:i+start,v:p.h});if(isLow)lows.push({i:i+start,v:p.l});
+   }
+   if(highs.length<3||lows.length<3)continue;
+   const hs=highs.slice(-16),ls=lows.slice(-16);
+   const slopes=pts=>{const a=[];for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[j].i-pts[i].i;if(dx)a.push((pts[j].v-pts[i].v)/dx)}return a};
+   const sh=median(slopes(hs)),sl=median(slopes(ls)),slope=(sh+sl)/2;
+   if(!Number.isFinite(slope)||Math.abs(sh-sl)>Math.max(range/span*.85,Math.abs(data[end].c)*.000025))continue;
+   const ub=median(hs.map(p=>p.v-slope*p.i)),lb=median(ls.map(p=>p.v-slope*p.i)),width=ub-lb;
+   if(!Number.isFinite(width)||width<=0||width>range*1.35||width<range*.01)continue;
+   const tolerance=Math.max(width*.13,range*.002);
+   const upperTouches=hs.filter(p=>Math.abs(p.v-(slope*p.i+ub))<=tolerance);
+   const lowerTouches=ls.filter(p=>Math.abs(p.v-(slope*p.i+lb))<=tolerance);
+   const bins=pts=>new Set(pts.map(p=>Math.min(3,Math.floor((p.i-start)/Math.max(1,span)*4)))).size;
+   const upperSpread=bins(upperTouches),lowerSpread=bins(lowerTouches);
+   if(upperTouches.length<2||lowerTouches.length<2||upperSpread<2||lowerSpread<2)continue;
+   let closeInside=0,wickInside=0,breaches=0;
+   for(let k=0;k<slice.length;k++){
+    const p=slice[k],mid=slope*(start+k),lo=mid+lb,hi=mid+ub;
+    if(p.c>=lo-tolerance&&p.c<=hi+tolerance)closeInside++;
+    if(p.l>=lo-tolerance*1.8&&p.h<=hi+tolerance*1.8)wickInside++;
+    if(p.c<lo-tolerance*2||p.c>hi+tolerance*2)breaches++;
+   }
+   const coverage=closeInside/slice.length,wickCoverage=wickInside/slice.length;
+   if(coverage<.70||wickCoverage<.30||breaches>Math.max(2,Math.floor(slice.length*.08)))continue;
+   const drift=slope*span,threshold=Math.max(Math.abs(data[end].c)*.0001,range*.018);
+   if(Math.abs(drift)<threshold)continue;
+   const residual=pts=>median(pts.map(p=>Math.abs(p.v-(slope*p.i+(pts===upperTouches?ub:lb)))));
+   const fitError=(residual(upperTouches)+residual(lowerTouches))/(2*width);
+   const touchScore=Math.min(30,(upperTouches.length+lowerTouches.length)*3);
+   const spreadScore=(upperSpread+lowerSpread)*5;
+   const quality=Math.max(0,20*(1-Math.min(1,fitError)));
+   const score=Math.min(99,Math.round(touchScore+spreadScore+coverage*22+wickCoverage*12+quality));
+   const points=[{i:start,v:slope*start+ub},{i:end,v:slope*end+ub},{i:start,v:slope*start+lb}];
+   candidates.push({points,direction:slope>0?'صعودی':'نزولی',touches:upperTouches.length+lowerTouches.length,width,coverage:Math.round(coverage*100),wickCoverage:Math.round(wickCoverage*100),score,span,pivotWindow:w});
+  }
+ }
+ if(!candidates.length)return null;
+ candidates.sort((a,b)=>b.score-a.score||b.span-a.span);
+ return candidates[0];
 }
 function runAutomaticChannelDetection(){
  autoChannelProposal=detectAutomaticChannel();
  const apply=$('channelAutoApply');
  apply.disabled=!autoChannelProposal;
  if(!autoChannelProposal){$('channelHint').textContent='کانال معتبر و موازی با تماس کافی در داده‌های فعلی پیدا نشد. زوم یا بازه داده را تغییر بده و دوباره بررسی کن.';}
- else{$('channelHint').textContent='پیشنهاد کانال '+autoChannelProposal.direction+' شناسایی شد · '+autoChannelProposal.touches+' تماس در چند بخش نمودار · پوشش قیمت '+autoChannelProposal.coverage+'٪ · امتیاز ساختاری '+autoChannelProposal.score+'/۹۹. برای جایگزینی کانال فعلی، «اعمال پیشنهاد» را بزن.';}
+ else{$('channelHint').textContent='پیشنهاد کانال '+autoChannelProposal.direction+' شناسایی شد · '+autoChannelProposal.touches+' تماس در چند بخش نمودار · پوشش بسته‌شدن '+autoChannelProposal.coverage+'٪ · پوشش سایه‌ها '+autoChannelProposal.wickCoverage+'٪ · بازه '+autoChannelProposal.span+' کندل · امتیاز '+autoChannelProposal.score+'/۹۹. برای جایگزینی کانال فعلی، «اعمال پیشنهاد» را بزن.';}
  if(bars.length)draw(bars,bars.length>=55?analyze(bars):null,backtestTrades);
 }
 $('channelAutoDetect').addEventListener('click',runAutomaticChannelDetection);
