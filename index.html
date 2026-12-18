@@ -397,34 +397,42 @@ function channelBreakoutAnalysis(channel=manualChannel||autoChannelProposal){
  const [p1,p2,p3]=channel.points,dx=p2.i-p1.i;if(!dx)return null;
  const slope=(p2.v-p1.v)/dx,base=p1.v-slope*p1.i,offset=p3.v-(slope*p3.i+base);
  const upper=i=>slope*i+base+Math.max(0,offset),lower=i=>slope*i+base+Math.min(0,offset);
- const end=bars.length-1,atrWindow=bars.slice(-15);let tr=0;
- for(let i=1;i<atrWindow.length;i++){const q=atrWindow[i],prev=atrWindow[i-1];tr+=Math.max(q.h-q.l,Math.abs(q.h-prev.c),Math.abs(q.l-prev.c))}
- const atr=tr/Math.max(1,atrWindow.length-1),width=Math.abs(offset),tol=Math.max(width*.10,atr*.22);
+ const end=bars.length-1,window=bars.slice(-15);let tr=0;
+ for(let i=1;i<window.length;i++){const q=window[i],prev=window[i-1];tr+=Math.max(q.h-q.l,Math.abs(q.h-prev.c),Math.abs(q.l-prev.c))}
+ const atr=tr/Math.max(1,window.length-1),width=Math.abs(offset),tol=Math.max(width*.10,atr*.22);
  const searchStart=Math.max(1,end-24);let breakout=null;
  for(let i=searchStart;i<=end;i++){
-  const q=bars[i],prev=bars[i-1],up=upper(i),dn=lower(i);
-  if(q.c>up+tol&&prev.c<=upper(i-1)+tol)breakout={side:'BUY',index:i};
-  if(q.c<dn-tol&&prev.c>=lower(i-1)-tol)breakout={side:'SELL',index:i};
+  const q=bars[i],prev=bars[i-1];
+  if(q.c>upper(i)+tol&&prev.c<=upper(i-1)+tol)breakout={side:'BUY',index:i};
+  else if(q.c<lower(i)-tol&&prev.c>=lower(i-1)-tol)breakout={side:'SELL',index:i};
  }
  if(!breakout)return {state:'none',message:'فعلاً شکست معتبر کانال شناسایی نشد.'};
- const side=breakout.side,age=end-breakout.index;
- if(age===0)return {state:'wait',side,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' تازه رخ داده؛ منتظر پولبک و تأیید کندل بمان.'};
- const retestStart=Math.max(breakout.index+1,end-7),retestEnd=end;
+ const side=breakout.side,age=end-breakout.index,boundary=i=>side==='BUY'?upper(i):lower(i);
+ // A close back inside the channel after breakout invalidates the setup.
+ let invalidAt=-1;
+ for(let i=breakout.index+1;i<=end;i++){
+  const q=bars[i],line=boundary(i);
+  if(side==='BUY'?q.c<line-tol*.25:q.c>line+tol*.25){invalidAt=i;break}
+ }
+ if(invalidAt>=0)return {state:'fakeout',side,index:breakout.index,invalidIndex:invalidAt,message:'هشدار شکست فیک: قیمت پس از شکست به داخل کانال برگشته؛ این سناریو باطل شد و ورود صادر نمی‌شود.'};
+ if(age===0)return {state:'wait',side,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' تازه رخ داده؛ هنوز کندل بعدی برای اعتبارسنجی نداریم.'};
+ if(age>12)return {state:'expired',side,message:'شکست قبلی قدیمی شد؛ برای جلوگیری از ورود دیرهنگام، سناریو منقضی است.'};
+ const retestStart=breakout.index+1,retestEnd=end;
  let touch=-1,extreme=side==='BUY'?Infinity:-Infinity;
  for(let i=retestStart;i<=retestEnd;i++){
-  const q=bars[i],line=side==='BUY'?upper(i):lower(i);
+  const q=bars[i],line=boundary(i);
   const touched=side==='BUY'?q.l<=line+tol&&q.l>=line-tol*2:q.h>=line-tol&&q.h<=line+tol*2;
   if(touched){touch=i;extreme=side==='BUY'?Math.min(extreme,q.l):Math.max(extreme,q.h)}
  }
- if(age>12)return {state:'expired',side,message:'شکست قبلی قدیمی شد؛ برای جلوگیری از سیگنال دیرهنگام، این موقعیت منقضی است.'};
- if(touch<0)return {state:'wait',side,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' دیده شد؛ هنوز پولبک معتبر به مرز کانال ثبت نشده است.'};
+ if(touch<0)return {state:'wait',side,message:'شکست '+(side==='BUY'?'صعودی':'نزولی')+' فعلاً حفظ شده؛ منتظر پولبک کنترل‌شده به مرز شکسته‌شده هستیم.'};
  const last=bars[end],prev=bars[end-1],bull=last.c>last.o,bear=last.c<last.o;
- const confirmed=side==='BUY'?bull&&last.c>upper(end)+tol*.15&&last.c>prev.h:bear&&last.c<lower(end)-tol*.15&&last.c<prev.l;
- if(!confirmed)return {state:'retest',side,message:'پولبک به مرز کانال دیده شد؛ منتظر کندل تأیید در جهت شکست هستیم.'};
+ const held=side==='BUY'?last.c>upper(end):last.c<lower(end);
+ const confirmed=held&&(side==='BUY'?bull&&last.c>prev.h:bear&&last.c<prev.l);
+ if(!confirmed)return {state:'retest',side,message:'پولبک دیده شد و شکست هنوز باطل نشده؛ منتظر کندل تأیید قوی در جهت شکست هستیم.'};
  const entry=last.c,buffer=Math.max(atr*.18,tol*.25),stop=side==='BUY'?extreme-buffer:extreme+buffer,risk=Math.abs(entry-stop);
  if(!Number.isFinite(risk)||risk<=Math.max(entry*.00001,1e-12))return {state:'invalid',side,message:'فاصله حد ضرر معتبر نیست؛ سیگنال صادر نشد.'};
  const target=side==='BUY'?entry+2*risk:entry-2*risk;
- return {state:'confirmed',side,entry,stop,target,risk,retestIndex:touch,message:'پولبک و کندل تأیید شکست '+(side==='BUY'?'صعودی':'نزولی')+' کامل شد · نسبت هدف به ریسک ۱:۲'};
+ return {state:'confirmed',side,entry,stop,target,risk,retestIndex:touch,message:'شکست، حفظ مرز کانال، پولبک و کندل تأیید کامل شد · هدف به ریسک ۱:۲'};
 }
 function draw(a,z=null,trades=[]){
  let c=$('chart'),x=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
