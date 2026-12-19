@@ -673,6 +673,19 @@ function validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct){
  if(!(riskPct>0&&riskPct<=10))errors.push('ریسک هر معامله باید بیشتر از صفر و حداکثر ۱۰٪ باشد.');
  return{valid:errors.length===0,errors};
 }
+function resolveBracketExit(position,bar){
+ const target=position.tp??position.target;
+ if(position.side==='BUY'){
+  const hitSL=bar.l<=position.sl,hitTP=bar.h>=target;
+  if(hitSL)return{exit:bar.o<=position.sl?bar.o:position.sl,reason:hitTP?'حد ضرر (هر دو سطح لمس شد)':'حد ضرر'};
+  if(hitTP)return{exit:bar.o>=target?bar.o:target,reason:'حد سود'};
+ }else{
+  const hitSL=bar.h>=position.sl,hitTP=bar.l<=target;
+  if(hitSL)return{exit:bar.o>=position.sl?bar.o:position.sl,reason:hitTP?'حد ضرر (هر دو سطح لمس شد)':'حد ضرر'};
+  if(hitTP)return{exit:bar.o<=target?bar.o:target,reason:'حد سود'};
+ }
+ return null;
+}
 function normalize(d){let a=Array.isArray(d)?d:(d.candles||d.points||d.data||[]);return a.map(v=>{let rawTime=v.t??v.time??v.timestamp??v.openTime??v.open_time,t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;return{o:+(v.o??v.open??v.c??v.close),h:+(v.h??v.high??v.c??v.close),l:+(v.l??v.low??v.c??v.close),c:+(v.c??v.close),t}}).filter(v=>[v.o,v.h,v.l,v.c].every(Number.isFinite)&&v.h>=v.l&&v.c>0)}
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>loadLiveMarket();$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
@@ -724,14 +737,7 @@ function runBacktest(){
  for(let i=60;i<bars.length;i++){
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
   if(position){
-   let exit=null,reason='';
-   if(position.side==='BUY'){
-    const hitSL=b.l<=position.sl,hitTP=b.h>=position.tp;
-    if(hitSL){exit=position.sl;reason=hitTP?'حد ضرر (هر دو سطح لمس شد)':'حد ضرر'}else if(hitTP){exit=position.tp;reason='حد سود'}
-   }else{
-    const hitSL=b.h>=position.sl,hitTP=b.l<=position.tp;
-    if(hitSL){exit=position.sl;reason=hitTP?'حد ضرر (هر دو سطح لمس شد)':'حد ضرر'}else if(hitTP){exit=position.tp;reason='حد سود'}
-   }
+   const resolved=resolveBracketExit(position,b),exit=resolved?.exit??null,reason=resolved?.reason??'';
    if(exit!==null){
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
     const net=gross-fee, rMultiple=net/position.riskCash;
@@ -748,12 +754,13 @@ function runBacktest(){
     let side=null;
     if(armedBuy&&previousRSI>30&&r>=10&&r<=30&&e20>e50&&b.c>e20)side='BUY';
     if(armedSell&&previousRSI<80&&r>=80&&r<=100&&e20<e50&&b.c<e20)side='SELL';
-    if(side){
+    if(side&&i<bars.length-1){
      const entry=bars[i+1].o,slDistance=mode==='atr'?(atrNow||0)*atrMult:sl,tpDistance=mode==='atr'?slDistance*rr:tp;
-     if(!(slDistance>0&&tpDistance>0))continue;
-     const riskCash=equity*riskPct/100,qty=riskCash/slDistance;
-     position={side,entry,entryIndex:i+1,qty,riskCash,slDistance,tpDistance,sl:side==='BUY'?entry-slDistance:entry+slDistance,tp:side==='BUY'?entry+tpDistance:entry-tpDistance};
-     if(side==='BUY')armedBuy=false;else armedSell=false;
+     const riskCash=equity*riskPct/100,qty=slDistance>0&&tpDistance>0&&riskCash>fee?(riskCash-fee)/slDistance:0;
+     if(qty>0&&Number.isFinite(entry)&&entry>0){
+      position={side,entry,entryIndex:i+1,qty,riskCash,slDistance,tpDistance,sl:side==='BUY'?entry-slDistance:entry+slDistance,tp:side==='BUY'?entry+tpDistance:entry-tpDistance};
+      if(side==='BUY')armedBuy=false;else armedSell=false;
+     }
     }
    }
   }
@@ -812,14 +819,13 @@ function runStrategyBacktests(){
   for(let i=60;i<bars.length-1;i++){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
-    const hitSL=position.side==='BUY'?b.l<=position.sl:b.h>=position.sl;
-    const hitTP=position.side==='BUY'?b.h>=position.target:b.l<=position.target;
-    if(hitSL||hitTP){
-     const exit=hitSL?position.sl:position.target;
+    const resolved=resolveBracketExit(position,b);
+    if(resolved){
+     const exit=resolved.exit,hitSL=resolved.reason.startsWith('حد ضرر');
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
      const pnl=gross-fee;eq+=pnl;peak=Math.max(peak,eq);
      const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
-     trades.push({...position,exit,exitTime:b.t,exitReason:hitSL?'حد ضرر':'حد سود',pnl,r:pnl/position.riskCash});
+     trades.push({...position,exit,exitTime:b.t,exitReason:resolved.reason,pnl,r:pnl/position.riskCash});
      position=null;
     }
    }
@@ -828,8 +834,8 @@ function runStrategyBacktests(){
     if(side&&!isStrategySignalCoolingDown(side,i,lastEntrySide,lastEntryIndex)){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
-      const riskCash=eq*riskPct/100,qty=riskCash/dist;
-      position={side,entry,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
+      const riskCash=eq*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
+      if(qty>0)position={side,entry,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
      }
     }
    }
@@ -884,10 +890,9 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
  for(let i=split;i<bars.length;i++){
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
-   const hitSL=position.side==='BUY'?b.l<=position.sl:b.h>=position.sl;
-   const hitTP=position.side==='BUY'?b.h>=position.target:b.l<=position.target;
-   if(hitSL||hitTP){
-    const exit=hitSL?position.sl:position.target;
+   const resolved=resolveBracketExit(position,b);
+   if(resolved){
+    const exit=resolved.exit;
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
     const pnl=gross-fee;equity+=pnl;peak=Math.max(peak,equity);
     maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);
@@ -899,8 +904,8 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
    if(side){
     const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
     if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
-     const riskCash=equity*riskPct/100,qty=riskCash/dist;
-     position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
+     const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
+     if(qty>0)position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
     }
    }
   }
@@ -935,7 +940,7 @@ function runOutOfSampleBacktests(){
      const pnl=gross-fee;
      equity+=pnl;peak=Math.max(peak,equity);
      const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
-     trades.push({...position,exit,exitIndex:i,exitTime:b.t,exitReason:hitSL?(hitTP?'حد ضرر (هر دو سطح لمس شد)':'حد ضرر'):'حد سود',pnl,r:pnl/position.riskCash});
+     trades.push({...position,exit,exitIndex:i,exitTime:b.t,exitReason:resolved.reason,pnl,r:pnl/position.riskCash});
      position=null;
     }
    }
@@ -944,8 +949,8 @@ function runOutOfSampleBacktests(){
     if(side&&!isStrategySignalCoolingDown(side,i,lastEntrySide,lastEntryIndex)){
      const atrNow=ATR(hist,14),dist=mode==='atr'?(atrNow||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
-      const riskCash=equity*riskPct/100,qty=riskCash/dist;
-      position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
+      const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
+      if(qty>0)position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
      }
     }
    }
