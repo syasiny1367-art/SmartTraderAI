@@ -894,7 +894,7 @@ function runStrategyBacktests(){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=eq*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-      if(qty>0){position={side,entry,entryTime:bars[i+1].t,qty,riskCash,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
+      if(qty>0){position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
      }
     }
    }
@@ -965,7 +965,7 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
     const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
     if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
      const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-     if(qty>0){position={side,entry,qty,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
+     if(qty>0){position={side,entry,entryIndex:i+1,qty,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
     }
    }
   }
