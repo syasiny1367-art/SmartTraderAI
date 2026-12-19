@@ -816,7 +816,7 @@ function runStrategyBacktests(){
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  for(const name of names){
   let eq=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],openAtEnd=0,lastEntrySide=null,lastEntryIndex=-999;
-  for(let i=60;i<bars.length-1;i++){
+  for(let i=60;i<bars.length;i++){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
