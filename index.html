@@ -12,9 +12,9 @@
 <div class="note">بک‌تست روی کندل‌های تاریخی بارگذاری‌شده یا دریافت‌شده اجرا می‌شود. ورود در کندل بعد از تأیید سیگنال انجام می‌شود؛ اگر حد سود و ضرر در یک کندل لمس شوند، برای محافظه‌کاری حد ضرر اول فرض می‌شود. حجم موقعیت بر اساس فاصله حد ضرر به‌صورت واحد دارایی شبیه‌سازی می‌شود و معادل لات یا قرارداد بروکر نیست.</div>
 <div class="row"><label style="font-size:11px">روش حد ضرر و حد سود<br><select id="btMode" style="width:100%;margin-top:5px"><option value="fixed">فاصله ثابت</option><option value="atr" selected>پویا بر اساس ATR</option></select></label><label style="font-size:11px">ضریب ATR برای حد ضرر<br><input id="btAtrSL" type="number" min="0.1" step="0.1" value="1.5" style="width:100%;margin-top:5px"></label><label style="font-size:11px">نسبت سود به زیان (R:R)<br><input id="btRR" type="number" min="0.5" step="0.1" value="2" style="width:100%;margin-top:5px"></label></div>
 <div class="row"><label style="font-size:11px">موجودی اولیه حساب<br><input id="btBalance" type="number" min="1" step="any" value="10000" style="width:100%;margin-top:5px"></label><label style="font-size:11px">ریسک هر معامله (درصد)<br><input id="btRisk" type="number" min="0.1" max="10" step="0.1" value="1" style="width:100%;margin-top:5px"></label><label style="font-size:11px">حد ضرر (فاصله قیمتی)<br><input id="btSL" type="number" min="0.000001" step="any" value="10" style="width:100%;margin-top:5px"></label><label style="font-size:11px">حد سود (فاصله قیمتی)<br><input id="btTP" type="number" min="0.000001" step="any" value="10" style="width:100%;margin-top:5px"></label><label style="font-size:11px">هزینه کل رفت‌وبرگشت معامله (واحد حساب)<br><input id="btFee" type="number" min="0" step="any" value="0" style="width:100%;margin-top:5px"></label></div>
-<div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSmartProtect" type="checkbox" checked style="width:auto"> انتقال حد ضرر به سربه‌سر پس از ۱R و تریلینگ ATR</label></div><div class="row"><label style="font-size:11px">درصد خروج پله‌ای در ۱R<br><input id="btPartialPct" type="number" min="10" max="90" step="5" value="50" style="width:100%;margin-top:5px"></label><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btPartialEnabled" type="checkbox" checked style="width:auto"> فعال‌سازی خروج پله‌ای</label></div>
+<div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSmartProtect" type="checkbox" checked style="width:auto"> انتقال حد ضرر به سربه‌سر پس از ۱R و تریلینگ ATR</label></div><div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSwingStop" type="checkbox" style="width:auto"> حد ضرر ساختاری بر اساس آخرین سوئینگ تأییدشده + بافر ۰٫۲۵ ATR</label></div><div class="row"><label style="font-size:11px">درصد خروج پله‌ای در ۱R<br><input id="btPartialPct" type="number" min="10" max="90" step="5" value="50" style="width:100%;margin-top:5px"></label><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btPartialEnabled" type="checkbox" checked style="width:auto"> فعال‌سازی خروج پله‌ای</label></div>
 <div class="row"><button id="runBT">اجرای بک‌تست روی داده‌های بارگذاری‌شده</button></div>
-<div class="metrics"><div class="metric"><span>تعداد معاملات</span><b id="btCount">—</b></div><div class="metric"><span>وین‌ریت</span><b id="btWin">—</b></div><div class="metric"><span>سود / زیان خالص</span><b id="btNet">—</b></div><div class="metric"><span>حداکثر افت سرمایه</span><b id="btDD">—</b></div><div class="metric"><span>Profit Factor</span><b id="btPF">—</b></div><div class="metric"><span>میانگین R</span><b id="btAvgR">—</b></div><div class="metric"><span>موجودی نهایی</span><b id="btFinal">—</b></div><div class="metric"><span>بیشترین باخت متوالی</span><b id="btStreak">—</b></div></div><div class="note" id="btReport">ابتدا داده تاریخی کندلی بارگذاری کن؛ حداقل ۱۰۰ کندل برای ارزیابی اولیه توصیه می‌شود. این بک‌تست تضمین‌کننده عملکرد آینده نیست.</div>
+<div class="metrics"><div class="metric"><span>تعداد معاملات</span><b id="btCount">—</b></div><div class="metric"><span>وین‌ریت</span><b id="btWin">—</b></div><div class="metric"><span>سود / زیان خالص</span><b id="btNet">—</b></div><div class="metric"><span>حداکثر افت سرمایه</span><b id="btDD">—</b></div><div class="metric"><span>Profit Factor</span><b id="btPF">—</b></div><div class="metric"><span>میانگین R</span><b id="btAvgR">—</b></div><div class="metric"><span>موجودی نهایی</span><b id="btFinal">—</b></div><div class="metric"><span>بیشترین باخت متوالی</span><b id="btStreak">—</b></div><div class="metric"><span>سود/زیان تحقق‌یافته</span><b id="btRealized">—</b></div><div class="metric"><span>سود/زیان شناور</span><b id="btUnrealized">—</b></div><div class="metric"><span>ارزش موقعیت باز</span><b id="btExposure">—</b></div></div><div class="note" id="btReport">ابتدا داده تاریخی کندلی بارگذاری کن؛ حداقل ۱۰۰ کندل برای ارزیابی اولیه توصیه می‌شود. این بک‌تست تضمین‌کننده عملکرد آینده نیست.</div>
 </section>
 <section class="panel" id="iranPanel" hidden><div class="top"><h2>داشبورد بورس ایران</h2><span class="pill">ماژول توسعه</span></div><div class="metrics"><div class="metric"><span>ارزش دلاری بورس</span><b>نیازمند داده بازار</b></div><div class="metric"><span>قیمت سهم نسبت به دلار</span><b>نیازمند داده سهم و ارز</b></div><div class="metric"><span>دلار آزاد</span><b>منبع متصل نیست</b></div><div class="metric"><span>دلار توافقی</span><b>منبع متصل نیست</b></div></div><div class="note">مقایسه هم‌زمان دلار آزاد و توافقی، ارزش دلاری بازار و سهام، و پایش اطلاعیه‌های کدال در این ماژول پیش‌بینی شده است؛ تا اتصال منابع رسمی عدد یا خبر ساختگی نمایش داده نمی‌شود.</div></section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
 <script>
@@ -705,6 +705,19 @@ function advancePositionProtection(position,bar,atr,fee){
   else position.sl=Math.min(position.sl,candidate);
  }
 }
+function advanceSwingStop(position,hist,atr){
+ if(!position||!$('btSwingStop')?.checked||!Array.isArray(hist)||hist.length<8)return;
+ const risk=position.initialRisk??Math.abs(position.entry-position.sl);
+ if(!(risk>0))return;
+ const piv=swings(hist),buffer=Number.isFinite(atr)&&atr>0?atr*.25:0;
+ if(position.side==='BUY'){
+  const p=[...piv.l].reverse().find(x=>x.i>=(position.entryIndex??0)&&x.v<position.entry);
+  if(p){const candidate=p.v-buffer;if(candidate>position.sl&&candidate<hist.at(-1).c)position.sl=candidate;}
+ }else{
+  const p=[...piv.h].reverse().find(x=>x.i>=(position.entryIndex??0)&&x.v>position.entry);
+  if(p){const candidate=p.v+buffer;if(candidate<position.sl&&candidate>hist.at(-1).c)position.sl=candidate;}
+ }
+}
 function takePartialAtOneR(position,bar,fee){
  if(!position||position.partialTaken||!$('btPartialEnabled')?.checked)return 0;
  const risk=position.initialRisk??Math.abs(position.entry-position.sl);
@@ -776,7 +789,7 @@ function runBacktest(){
  for(let i=60;i<bars.length;i++){
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
   if(position){
-   let resolved=resolveBracketExit(position,b);if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
+   let resolved=resolveBracketExit(position,b);if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);advanceSwingStop(position,hist,atrNow);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
    if(exit!==null){
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
     const remainingNet=gross-(position.feeRemaining??fee),net=remainingNet+(position.partialPnl||0),rMultiple=net/position.riskCash;
@@ -805,12 +818,18 @@ function runBacktest(){
   }
   previousRSI=r;
  }
+ const realizedPnl=equity-initial;
+ const openUnrealized=position?((position.side==='BUY'?bars.at(-1).c-position.entry:position.entry-bars.at(-1).c)*position.qty-(position.feeRemaining??fee)):0;
+ const openExposure=position?Math.abs(position.qty*bars.at(-1).c):0;
+ $('btRealized').textContent=realizedPnl.toFixed(2);
+ $('btUnrealized').textContent=position?openUnrealized.toFixed(2):'۰';
+ $('btExposure').textContent=position?openExposure.toFixed(2):'۰';
  backtestTrades=trades; if(bars.length>=55)draw(bars,analyze(bars),backtestTrades);
  const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),wr=trades.length?100*wins.length/trades.length:0,pf=grossLoss?grossWin/grossLoss:(grossWin>0?'∞':'—'),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
  $('btCount').textContent=trades.length;$('btWin').textContent=trades.length?wr.toFixed(1)+'٪':'—';$('btNet').textContent=trades.length?net.toFixed(2):'—';$('btDD').textContent=trades.length?maxDD.toFixed(2)+' ('+maxDDPct.toFixed(2)+'٪)':'—';
  $('btPF').textContent=String(pf)==='∞'?'∞':typeof pf==='number'?pf.toFixed(2):'—';$('btAvgR').textContent=trades.length?avgR.toFixed(2)+'R':'—';$('btFinal').textContent=equity.toFixed(2);$('btStreak').textContent=maxLossStreak;
  const recent=trades.slice(-8).reverse().map((t,i)=>(i+1)+') '+t.side+' · ورود '+t.entry+' · خروج '+t.exit+' · '+t.pnl.toFixed(2)+' · '+t.r.toFixed(2)+'R · '+t.reason).join(' | ');
- $('btReport').textContent=trades.length?'روش مدیریت معامله: '+(mode==='atr'?'ATR(14) × '+atrMult+' برای SL و نسبت R:R برابر '+rr:'فاصله ثابت SL/TP')+' · ریسک هر معامله: '+riskPct+'٪ از موجودی لحظه‌ای · اندازه موقعیت بر اساس فاصله حد ضرر محاسبه شده است. برد: '+wins.length+' · باخت: '+losses.length+' · Profit Factor = سود ناخالص تقسیم بر زیان ناخالص. هزینه ثابت رفت‌وبرگشت هر معامله: '+fee+' واحد حساب. حجم محاسباتی، واحد دارایی است و به لات بروکر تبدیل نمی‌شود. '+(recent?'آخرین معاملات: '+recent:'')+'؛ معاملات باز در انتهای داده در آمار لحاظ نشده‌اند.':'با قواعد فعلی در داده انتخاب‌شده معامله‌ای ایجاد نشد. برای ورود، RSI باید از بیرون محدوده وارد ناحیه شود؛ صرف ماندن RSI در ناحیه ورود تکراری ایجاد نمی‌کند.';
+ $('btReport').textContent=trades.length?'روش مدیریت معامله: '+(mode==='atr'?'ATR(14) × '+atrMult+' برای SL و نسبت R:R برابر '+rr:'فاصله ثابت SL/TP')+' · ریسک هر معامله: '+riskPct+'٪ از موجودی لحظه‌ای · اندازه موقعیت بر اساس فاصله حد ضرر محاسبه شده است. برد: '+wins.length+' · باخت: '+losses.length+' · Profit Factor = سود ناخالص تقسیم بر زیان ناخالص. هزینه ثابت رفت‌وبرگشت هر معامله: '+fee+' واحد حساب. حجم محاسباتی، واحد دارایی است و به لات بروکر تبدیل نمی‌شود. '+(recent?'آخرین معاملات: '+recent:'')+'؛ سود/زیان تحقق‌یافته شامل خروج‌های بسته و خروج پله‌ای است؛ سود/زیان شناور و ارزش موقعیت باز جداگانه نمایش داده می‌شود.':'با قواعد فعلی در داده انتخاب‌شده معامله‌ای ایجاد نشد. برای ورود، RSI باید از بیرون محدوده وارد ناحیه شود؛ صرف ماندن RSI در ناحیه ورود تکراری ایجاد نمی‌کند.';
 }
 $('runBT').onclick=runBacktest;
 $('refresh').onclick=loadLiveMarket;$('refresh').textContent='دریافت / تازه‌سازی داده زنده';
@@ -859,7 +878,7 @@ function runStrategyBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){eq+=partialPnl;peak=Math.max(peak,eq);const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
+    if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){eq+=partialPnl;peak=Math.max(peak,eq);const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);advanceSwingStop(position,hist,ATR(hist,14));}
    if(resolved){
      const exit=resolved.exit,hitSL=resolved.reason.startsWith('حد ضرر');
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
@@ -880,7 +899,7 @@ function runStrategyBacktests(){
     }
    }
   }
-  if(position){openAtEnd=1;const mark=bars.at(-1).c;position={...position,markPrice:mark,unrealizedPnl:(position.partialPnl||0)+(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty-(position.feeRemaining||0)};}
+  if(position){openAtEnd=1;const mark=bars.at(-1).c;position={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty-(position.feeRemaining??fee),realizedPartialPnl:position.partialPnl||0,exposure:Math.abs(position.qty*mark)};}
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
   results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,trades,openPosition:position});
  }
@@ -997,7 +1016,7 @@ function runOutOfSampleBacktests(){
    }
   }
   let openPosition=null;
-  if(position){const mark=bars.at(-1).c;openPosition={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty};}
+  if(position){const mark=bars.at(-1).c;openPosition={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty-(position.feeRemaining??fee),realizedPartialPnl:position.partialPnl||0,exposure:Math.abs(position.qty*mark)};}
   const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0);
   const segments=segmentStart.map((start,j)=>{const end=segmentEnd[j],ts=trades.filter(t=>t.exitIndex>=start&&t.exitIndex<end),w=ts.filter(t=>t.pnl>0).length;return{count:ts.length,wr:ts.length?w/ts.length*100:0,net:ts.reduce((a,t)=>a+t.pnl,0)}});
   results.push({name,trades,openPosition,count:trades.length,wr:trades.length?wins.length/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:grossLoss?grossWin/grossLoss:grossWin?'∞':'—',segments});
@@ -1032,7 +1051,7 @@ function runOutOfSampleBacktests(){
  results.forEach(q=>{
   const card=document.createElement('div');card.className='strategy-card';
   const h=document.createElement('b');h.textContent=q.name+' · جزئیات دوره آزمون';
-  const d=document.createElement('div');d.className='detail';d.textContent='تعداد معاملات بسته‌شده: '+q.count+' · برد: '+q.trades.filter(t=>t.pnl>0).length+' · باخت: '+q.trades.filter(t=>t.pnl<0).length+' · سود/زیان شناور پوزیشن باز: '+(q.openPosition?q.openPosition.unrealizedPnl.toFixed(2):'ندارد')+'.';
+  const d=document.createElement('div');d.className='detail';d.textContent='تعداد معاملات بسته‌شده: '+q.count+' · برد: '+q.trades.filter(t=>t.pnl>0).length+' · باخت: '+q.trades.filter(t=>t.pnl<0).length+' · سود/زیان شناور پوزیشن باز: '+(q.openPosition?q.openPosition.unrealizedPnl.toFixed(2):'ندارد')+' · سود پله‌ای تحقق‌یافته: '+(q.openPosition?(q.openPosition.realizedPartialPnl||0).toFixed(2):'—')+' · ارزش موقعیت: '+(q.openPosition?q.openPosition.exposure.toFixed(2):'—')+'.';
   const fold=document.createElement('details');fold.className='trade-fold';const sum=document.createElement('summary');sum.textContent='مشاهده معاملات خارج از نمونه ('+q.trades.length+(q.openPosition?' + ۱ باز':'')+')';fold.append(sum);
   const tw=document.createElement('div');tw.className='trade-table-wrap';const tt=document.createElement('table');tt.className='trade-table';
   const thd=document.createElement('thead'),thr=document.createElement('tr');['#','جهت','زمان ورود','زمان خروج','ورود','خروج','حد ضرر','حد سود','نتیجه','سود/زیان','R'].forEach(x=>{const th=document.createElement('th');th.textContent=x;thr.append(th)});thd.append(thr);tt.append(thd);
@@ -1079,6 +1098,12 @@ function runBacktestHealthChecks(){
  advancePositionProtection(managedBuy,{o:108,h:109,l:106,c:107},2,1);
  add('عدم عقب‌نشینی حد ضرر متحرک',managedBuy.sl>=priorStop,'حد ضرر متحرک فقط در جهت کاهش ریسک حرکت می‌کند.');
  if(protectToggle)protectToggle.checked=oldProtect;
+ const swingToggle=$('btSwingStop'),oldSwing=swingToggle?.checked;if(swingToggle)swingToggle.checked=true;
+ const swingPosition={side:'BUY',entry:100,entryIndex:0,initialRisk:10,sl:90};
+ const swingHist=[{o:100,h:102,l:99,c:101},{o:101,h:103,l:100,c:102},{o:102,h:104,l:101,c:103},{o:103,h:104,l:100,c:102},{o:102,h:103,l:98,c:99},{o:99,h:101,l:97,c:100},{o:100,h:104,l:99,c:103},{o:103,h:105,l:102,c:104},{o:104,h:106,l:103,c:105}];
+ advanceSwingStop(swingPosition,swingHist,2);
+ add('حد ضرر ساختاری سوئینگ',swingPosition.sl>90&&swingPosition.sl<105,'سوئینگ فقط پس از تأیید دو کندل بعدی و بافر ATR برای کاهش ریسک استفاده می‌شود.');
+ if(swingToggle)swingToggle.checked=oldSwing;
  const bothHit=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:100,h:112,l:94,c:105});
  add('اولویت حد ضرر در برخورد هم‌زمان',bothHit&&bothHit.exit===95&&bothHit.reason.includes('هر دو سطح'),'وقتی ترتیب برخورد درون کندل معلوم نیست، فرض محافظه‌کارانه حد ضرر اول است.');
  add('کنترل سیگنال تکراری هم‌جهت',isStrategySignalCoolingDown('BUY',11,'BUY',10)&&!isStrategySignalCoolingDown('SELL',11,'BUY',10)&&!isStrategySignalCoolingDown('BUY',12,'BUY',10),'ورود هم‌جهت در کندل بعدی محدود می‌شود؛ جهت مخالف و پس از فاصله بیشتر آزاد است.');
