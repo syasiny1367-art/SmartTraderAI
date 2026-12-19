@@ -788,7 +788,6 @@ function runBacktest(){
  let previousRSI=null,armedBuy=true,armedSell=true,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
  for(let i=60;i<bars.length;i++){
   const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity; }
-  const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=initial; }
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
   if(position){
    let resolved=resolveBracketExit(position,b);if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);advanceSwingStop(position,hist,atrNow);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
@@ -877,6 +876,7 @@ function runStrategyBacktests(){
  for(const name of names){
   let eq=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],openAtEnd=0,lastEntrySide=null,lastEntryIndex=-999,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
   for(let i=60;i<bars.length;i++){
+   const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=eq;}
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
@@ -951,7 +951,6 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
  let equity=initial,peak=initial,maxDDPct=0,position=null,trades=[],lastEntrySide=null,lastEntryIndex=-999,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
  for(let i=split;i<bars.length;i++){
   const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity; }
-  const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity; }
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
    const resolved=resolveBracketExit(position,b);
@@ -995,6 +994,7 @@ function runOutOfSampleBacktests(){
  for(const name of names){
   let equity=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],lastEntrySide=null,lastEntryIndex=-999,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
   for(let i=split;i<bars.length;i++){
+   const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity;}
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
