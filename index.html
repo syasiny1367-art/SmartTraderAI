@@ -770,6 +770,7 @@ $('runBT').onclick=runBacktest;
 $('refresh').onclick=loadLiveMarket;$('refresh').textContent='دریافت / تازه‌سازی داده زنده';
 
 
+function isStrategySignalCoolingDown(side,index,lastSide,lastIndex){return !!side&&side===lastSide&&Number.isFinite(lastIndex)&&index-lastIndex<=1;}
 function strategyBacktestSignal(hist,strategy){
  const c=hist.map(x=>x.c),r=RSI(c),e20=EMA(c,20),e50=EMA(c,50),m=EMA(c,12)-EMA(c,26),prevM=EMA(c.slice(0,-1),12)-EMA(c.slice(0,-1),26),last=hist.at(-1),prev=hist.at(-2);
  if(strategy==='RSI + EMA'){
@@ -807,7 +808,7 @@ function runStrategyBacktests(){
  const results=[];
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  for(const name of names){
-  let eq=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],openAtEnd=0;
+  let eq=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],openAtEnd=0,lastEntrySide=null,lastEntryIndex=-999;
   for(let i=60;i<bars.length-1;i++){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
@@ -824,11 +825,11 @@ function runStrategyBacktests(){
    }
    if(!position&&i<bars.length-1){
     const side=strategyBacktestSignal(hist,name);
-    if(side){
+    if(side&&!isStrategySignalCoolingDown(side,i,lastEntrySide,lastEntryIndex)){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=eq*riskPct/100,qty=riskCash/dist;
-      position={side,entry,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
+      position={side,entry,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
      }
     }
    }
@@ -922,7 +923,7 @@ function runOutOfSampleBacktests(){
  const segmentEnd=[segmentStart[1],segmentStart[2],bars.length];
  const results=[];
  for(const name of names){
-  let equity=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[];
+  let equity=initial,peak=initial,maxDD=0,maxDDPct=0,position=null,trades=[],lastEntrySide=null,lastEntryIndex=-999;
   for(let i=split;i<bars.length;i++){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
@@ -940,11 +941,11 @@ function runOutOfSampleBacktests(){
    }
    if(!position&&i<bars.length-1){
     const side=strategyBacktestSignal(hist,name);
-    if(side){
+    if(side&&!isStrategySignalCoolingDown(side,i,lastEntrySide,lastEntryIndex)){
      const atrNow=ATR(hist,14),dist=mode==='atr'?(atrNow||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=equity*riskPct/100,qty=riskCash/dist;
-      position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
+      position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
      }
     }
    }
@@ -958,9 +959,12 @@ function runOutOfSampleBacktests(){
  const wrap=document.createElement('div');
  const intro=document.createElement('div');intro.className='detail';intro.textContent='تقسیم زمانی: '+split+' کندل ابتدایی برای گرم‌کردن اندیکاتورها و تاریخچه؛ '+testBars+' کندل پایانی برای آزمون واقعی. هیچ معامله‌ای پیش از نقطه جداسازی شمرده نشده است. دوره آزمون به سه بخش متوالی تقسیم شده تا پایداری عملکرد دیده شود. تنظیمات استراتژی در این ارزیابی بهینه‌سازی نشده‌اند.';
  wrap.append(intro);
+ const thin=results.filter(q=>q.count<10);
+ if(thin.length){const warning=document.createElement('div');warning.className='note';warning.textContent='هشدار نمونه آماری کوچک: '+thin.map(q=>q.name+' ('+q.count+' معامله)').join('، ')+'. کمتر از ۱۰ معامله برای نتیجه‌گیری قابل اتکا کافی نیست.';wrap.append(warning);}
+ const ddNote=document.createElement('div');ddNote.className='detail';ddNote.textContent='بیشینه افت سرمایه در جدول از معاملات بسته‌شده محاسبه شده است؛ پوزیشن باز و سود/زیان شناور جداگانه نمایش داده می‌شود.';wrap.append(ddNote);
  const table=document.createElement('table');table.className='trade-table';
  const head=document.createElement('thead'),hr=document.createElement('tr');
- ['استراتژی','معاملات OOS','وین‌ریت','خالص سود/زیان','بیشینه افت٪','PF','بخش ۱','بخش ۲','بخش ۳'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th)});head.append(hr);table.append(head);
+ ['استراتژی','معاملات OOS','وین‌ریت','خالص سود/زیان','افت معاملات بسته‌شده٪','PF','بخش ۱','بخش ۲','بخش ۳'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th)});head.append(hr);table.append(head);
  const body=document.createElement('tbody');
  results.forEach(q=>{const tr=document.createElement('tr');const vals=[q.name,q.count,q.count?q.wr.toFixed(1)+'٪':'—',q.count?q.net.toFixed(2):'—',q.count?q.ddPct.toFixed(1)+'٪':'—',q.pf,...q.segments.map(x=>x.count+' معامله / '+(x.count?x.net.toFixed(2):'—'))];vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===3)td.className=q.net>=0?'profit':'loss';tr.append(td)});body.append(tr)});
 
@@ -1010,6 +1014,7 @@ function runBacktestHealthChecks(){
  add('رد ساختار OHLC ناسازگار',!validateBacktestBars(broken,1).valid,'سقف باید از قیمت باز/بسته/کف کمتر نباشد.');
  add('رد ریسک بیش از ۱۰٪',!validateBacktestSettings('atr',10,10,1.5,2,0,10000,11).valid,'ریسک بیش از سقف مجاز رد می‌شود.');
  add('پذیرش تنظیمات معتبر',validateBacktestSettings('atr',10,10,1.5,2,0,10000,1).valid,'تنظیمات معتبر باید پذیرفته شود.');
+ add('کنترل سیگنال تکراری هم‌جهت',isStrategySignalCoolingDown('BUY',11,'BUY',10)&&!isStrategySignalCoolingDown('SELL',11,'BUY',10)&&!isStrategySignalCoolingDown('BUY',12,'BUY',10),'ورود هم‌جهت در کندل بعدی محدود می‌شود؛ جهت مخالف و پس از فاصله بیشتر آزاد است.');
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
  out.innerHTML='<b>نتیجه آزمون سلامت: '+tests.filter(t=>t.ok).length+'/'+tests.length+' موفق</b>'+rows;
  out.style.color=tests.every(t=>t.ok)?'var(--good)':'var(--bad)';
