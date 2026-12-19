@@ -878,7 +878,7 @@ function runStrategyBacktests(){
 
 
 
-function simulateOOSCostCase(name,split,mode,sl,mult,rr,fee,initial,riskPct){
+function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
  let equity=initial,peak=initial,maxDDPct=0,position=null,trades=[];
  for(let i=split;i<bars.length;i++){
   const hist=bars.slice(0,i+1),b=bars[i];
@@ -896,7 +896,7 @@ function simulateOOSCostCase(name,split,mode,sl,mult,rr,fee,initial,riskPct){
   if(!position&&i<bars.length-1){
    const side=strategyBacktestSignal(hist,name);
    if(side){
-    const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:sl*rr,entry=bars[i+1].o;
+    const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
     if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
      const riskCash=equity*riskPct/100,qty=riskCash/dist;
      position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
@@ -973,7 +973,7 @@ function runOutOfSampleBacktests(){
  ['استراتژی','هزینه پایه','۱٫۵ برابر هزینه','۲ برابر هزینه'].forEach(x=>{const th=document.createElement('th');th.textContent=x;sr.append(th)});sh.append(sr);stressTable.append(sh);
  const sb=document.createElement('tbody');
  results.forEach(q=>{
-  const cases=[1,1.5,2].map(multiplier=>simulateOOSCostCase(q.name,split,mode,sl,mult,rr,fee*multiplier,initial,riskPct));
+  const cases=[1,1.5,2].map(multiplier=>simulateOOSCostCase(q.name,split,mode,sl,tp,mult,rr,fee*multiplier,initial,riskPct));
   const tr=document.createElement('tr'),vals=[q.name,...cases.map((c,i)=>c.net.toFixed(2)+' · '+c.count+' معامله · DD '+c.ddPct.toFixed(1)+'٪')];
   vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j>0)td.className=cases[j-1].net>=0?'profit':'loss';tr.append(td)});sb.append(tr);
  });
