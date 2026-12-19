@@ -12,7 +12,7 @@
 <div class="note">بک‌تست روی کندل‌های تاریخی بارگذاری‌شده یا دریافت‌شده اجرا می‌شود. ورود در کندل بعد از تأیید سیگنال انجام می‌شود؛ اگر حد سود و ضرر در یک کندل لمس شوند، برای محافظه‌کاری حد ضرر اول فرض می‌شود. حجم موقعیت بر اساس فاصله حد ضرر به‌صورت واحد دارایی شبیه‌سازی می‌شود و معادل لات یا قرارداد بروکر نیست.</div>
 <div class="row"><label style="font-size:11px">روش حد ضرر و حد سود<br><select id="btMode" style="width:100%;margin-top:5px"><option value="fixed">فاصله ثابت</option><option value="atr" selected>پویا بر اساس ATR</option></select></label><label style="font-size:11px">ضریب ATR برای حد ضرر<br><input id="btAtrSL" type="number" min="0.1" step="0.1" value="1.5" style="width:100%;margin-top:5px"></label><label style="font-size:11px">نسبت سود به زیان (R:R)<br><input id="btRR" type="number" min="0.5" step="0.1" value="2" style="width:100%;margin-top:5px"></label></div>
 <div class="row"><label style="font-size:11px">موجودی اولیه حساب<br><input id="btBalance" type="number" min="1" step="any" value="10000" style="width:100%;margin-top:5px"></label><label style="font-size:11px">ریسک هر معامله (درصد)<br><input id="btRisk" type="number" min="0.1" max="10" step="0.1" value="1" style="width:100%;margin-top:5px"></label><label style="font-size:11px">حد ضرر (فاصله قیمتی)<br><input id="btSL" type="number" min="0.000001" step="any" value="10" style="width:100%;margin-top:5px"></label><label style="font-size:11px">حد سود (فاصله قیمتی)<br><input id="btTP" type="number" min="0.000001" step="any" value="10" style="width:100%;margin-top:5px"></label><label style="font-size:11px">هزینه کل رفت‌وبرگشت معامله (واحد حساب)<br><input id="btFee" type="number" min="0" step="any" value="0" style="width:100%;margin-top:5px"></label></div>
-<div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSmartProtect" type="checkbox" checked style="width:auto"> انتقال حد ضرر به سربه‌سر پس از ۱R و تریلینگ ATR</label></div>
+<div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSmartProtect" type="checkbox" checked style="width:auto"> انتقال حد ضرر به سربه‌سر پس از ۱R و تریلینگ ATR</label></div><div class="row"><label style="font-size:11px">درصد خروج پله‌ای در ۱R<br><input id="btPartialPct" type="number" min="10" max="90" step="5" value="50" style="width:100%;margin-top:5px"></label><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btPartialEnabled" type="checkbox" checked style="width:auto"> فعال‌سازی خروج پله‌ای</label></div>
 <div class="row"><button id="runBT">اجرای بک‌تست روی داده‌های بارگذاری‌شده</button></div>
 <div class="metrics"><div class="metric"><span>تعداد معاملات</span><b id="btCount">—</b></div><div class="metric"><span>وین‌ریت</span><b id="btWin">—</b></div><div class="metric"><span>سود / زیان خالص</span><b id="btNet">—</b></div><div class="metric"><span>حداکثر افت سرمایه</span><b id="btDD">—</b></div><div class="metric"><span>Profit Factor</span><b id="btPF">—</b></div><div class="metric"><span>میانگین R</span><b id="btAvgR">—</b></div><div class="metric"><span>موجودی نهایی</span><b id="btFinal">—</b></div><div class="metric"><span>بیشترین باخت متوالی</span><b id="btStreak">—</b></div></div><div class="note" id="btReport">ابتدا داده تاریخی کندلی بارگذاری کن؛ حداقل ۱۰۰ کندل برای ارزیابی اولیه توصیه می‌شود. این بک‌تست تضمین‌کننده عملکرد آینده نیست.</div>
 </section>
@@ -705,6 +705,26 @@ function advancePositionProtection(position,bar,atr,fee){
   else position.sl=Math.min(position.sl,candidate);
  }
 }
+function takePartialAtOneR(position,bar,fee){
+ if(!position||position.partialTaken||!$('btPartialEnabled')?.checked)return 0;
+ const risk=position.initialRisk??Math.abs(position.entry-position.sl);
+ if(!(risk>0)||!bar)return 0;
+ const trigger=position.side==='BUY'?position.entry+risk:position.entry-risk;
+ const reached=position.side==='BUY'?bar.h>=trigger:bar.l<=trigger;
+ if(!reached)return 0;
+ const pct=Math.max(10,Math.min(90,Number($('btPartialPct')?.value)||50))/100;
+ const closeQty=position.qty*pct;
+ if(!(closeQty>0))return 0;
+ const gross=(position.side==='BUY'?trigger-position.entry:position.entry-trigger)*closeQty;
+ const feePart=(position.feeRemaining??fee)*pct;
+ const pnl=gross-feePart;
+ position.qty-=closeQty;
+ position.feeRemaining=(position.feeRemaining??fee)-feePart;
+ position.partialPnl=(position.partialPnl||0)+pnl;
+ position.partialTaken=true;
+ position.partialExitPrice=trigger;
+ return pnl;
+}
 function normalize(d){let a=Array.isArray(d)?d:(d.candles||d.points||d.data||[]);return a.map(v=>{let rawTime=v.t??v.time??v.timestamp??v.openTime??v.open_time,t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;return{o:+(v.o??v.open??v.c??v.close),h:+(v.h??v.high??v.c??v.close),l:+(v.l??v.low??v.c??v.close),c:+(v.c??v.close),t}}).filter(v=>[v.o,v.h,v.l,v.c].every(Number.isFinite)&&v.h>=v.l&&v.c>0)}
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>loadLiveMarket();$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
@@ -756,10 +776,10 @@ function runBacktest(){
  for(let i=60;i<bars.length;i++){
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
   if(position){
-   let resolved=resolveBracketExit(position,b);if(!resolved)advancePositionProtection(position,b,atrNow,fee);const exit=resolved?.exit??null,reason=resolved?.reason??'';
+   let resolved=resolveBracketExit(position,b);if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
    if(exit!==null){
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-    const net=gross-fee, rMultiple=net/position.riskCash;
+    const net=gross-(position.feeRemaining??fee)+(position.partialPnl||0), rMultiple=net/position.riskCash;
     equity+=net;peak=Math.max(peak,equity);
     const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
     trades.push({side:position.side,entry:position.entry,exit,entryIndex:position.entryIndex,exitIndex:i,pnl:net,r:rMultiple,reason});
@@ -777,7 +797,7 @@ function runBacktest(){
      const entry=bars[i+1].o,slDistance=mode==='atr'?(atrNow||0)*atrMult:sl,tpDistance=mode==='atr'?slDistance*rr:tp;
      const riskCash=equity*riskPct/100,qty=slDistance>0&&tpDistance>0&&riskCash>fee?(riskCash-fee)/slDistance:0;
      if(qty>0&&Number.isFinite(entry)&&entry>0){
-      position={side,entry,entryIndex:i+1,qty,riskCash,slDistance,tpDistance,initialRisk:slDistance,sl:side==='BUY'?entry-slDistance:entry+slDistance,tp:side==='BUY'?entry+tpDistance:entry-tpDistance};
+      position={side,entry,entryIndex:i+1,qty,riskCash,feeRemaining:fee,slDistance,tpDistance,initialRisk:slDistance,sl:side==='BUY'?entry-slDistance:entry+slDistance,tp:side==='BUY'?entry+tpDistance:entry-tpDistance};
       if(side==='BUY')armedBuy=false;else armedSell=false;
      }
     }
@@ -839,11 +859,11 @@ function runStrategyBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved)advancePositionProtection(position,b,ATR(hist,14),fee);
+    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl)eq+=partialPnl;advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
      const exit=resolved.exit,hitSL=resolved.reason.startsWith('حد ضرر');
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-     const pnl=gross-fee;eq+=pnl;peak=Math.max(peak,eq);
+     const pnl=gross-(position.feeRemaining??fee)+(position.partialPnl||0);eq+=pnl;peak=Math.max(peak,eq);
      const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
      trades.push({...position,exit,exitTime:b.t,exitReason:resolved.reason,pnl,r:pnl/position.riskCash});
      position=null;
@@ -855,7 +875,7 @@ function runStrategyBacktests(){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=eq*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-      if(qty>0){position={side,entry,entryTime:bars[i+1].t,qty,riskCash,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
+      if(qty>0){position={side,entry,entryTime:bars[i+1].t,qty,riskCash,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
      }
     }
    }
@@ -911,11 +931,11 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
    const resolved=resolveBracketExit(position,b);
-   if(!resolved)advancePositionProtection(position,b,ATR(hist,14),fee);
+   if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl)equity+=partialPnl;advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
     const exit=resolved.exit;
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-    const pnl=gross-fee;equity+=pnl;peak=Math.max(peak,equity);
+    const pnl=gross-(position.feeRemaining??fee)+(position.partialPnl||0);equity+=pnl;peak=Math.max(peak,equity);
     maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);
     trades.push({pnl});position=null;
    }
@@ -926,7 +946,7 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
     const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
     if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
      const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-     if(qty>0){position={side,entry,qty,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
+     if(qty>0){position={side,entry,qty,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
     }
    }
   }
@@ -954,7 +974,7 @@ function runOutOfSampleBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved)advancePositionProtection(position,b,ATR(hist,14),fee);
+    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl)equity+=partialPnl;advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
      const exit=resolved.exit;
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
@@ -971,7 +991,7 @@ function runOutOfSampleBacktests(){
      const atrNow=ATR(hist,14),dist=mode==='atr'?(atrNow||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-      if(qty>0){position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
+      if(qty>0){position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,feeRemaining:fee,initialRisk:dist,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
      }
     }
    }
