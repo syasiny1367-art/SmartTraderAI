@@ -779,8 +779,8 @@ function runBacktest(){
    let resolved=resolveBracketExit(position,b);if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
    if(exit!==null){
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-    const net=gross-(position.feeRemaining??fee)+(position.partialPnl||0), rMultiple=net/position.riskCash;
-    equity+=net;peak=Math.max(peak,equity);
+    const remainingNet=gross-(position.feeRemaining??fee),net=remainingNet+(position.partialPnl||0),rMultiple=net/position.riskCash;
+    equity+=remainingNet;peak=Math.max(peak,equity);
     const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
     trades.push({side:position.side,entry:position.entry,exit,entryIndex:position.entryIndex,exitIndex:i,pnl:net,r:rMultiple,reason});
     if(net<0){lossStreak++;maxLossStreak=Math.max(maxLossStreak,lossStreak)}else lossStreak=0;
@@ -859,11 +859,11 @@ function runStrategyBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl)eq+=partialPnl;advancePositionProtection(position,b,ATR(hist,14),fee);}
+    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){eq+=partialPnl;peak=Math.max(peak,eq);const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
      const exit=resolved.exit,hitSL=resolved.reason.startsWith('حد ضرر');
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-     const pnl=gross-(position.feeRemaining??fee)+(position.partialPnl||0);eq+=pnl;peak=Math.max(peak,eq);
+     const remainingNet=gross-(position.feeRemaining??fee),pnl=remainingNet+(position.partialPnl||0);eq+=remainingNet;peak=Math.max(peak,eq);
      const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
      trades.push({...position,exit,exitTime:b.t,exitReason:resolved.reason,pnl,r:pnl/position.riskCash});
      position=null;
@@ -880,7 +880,7 @@ function runStrategyBacktests(){
     }
    }
   }
-  if(position){openAtEnd=1;const mark=bars.at(-1).c;position={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty};}
+  if(position){openAtEnd=1;const mark=bars.at(-1).c;position={...position,markPrice:mark,unrealizedPnl:(position.partialPnl||0)+(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty-(position.feeRemaining||0)};}
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
   results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,trades,openPosition:position});
  }
@@ -931,11 +931,11 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
    const resolved=resolveBracketExit(position,b);
-   if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl)equity+=partialPnl;advancePositionProtection(position,b,ATR(hist,14),fee);}
+   if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
     const exit=resolved.exit;
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-    const pnl=gross-(position.feeRemaining??fee)+(position.partialPnl||0);equity+=pnl;peak=Math.max(peak,equity);
+    const remainingNet=gross-(position.feeRemaining??fee),pnl=remainingNet+(position.partialPnl||0);equity+=remainingNet;peak=Math.max(peak,equity);
     maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);
     trades.push({pnl});position=null;
    }
@@ -974,12 +974,12 @@ function runOutOfSampleBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl)equity+=partialPnl;advancePositionProtection(position,b,ATR(hist,14),fee);}
+    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
      const exit=resolved.exit;
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
-     const pnl=gross-fee;
-     equity+=pnl;peak=Math.max(peak,equity);
+     const remainingNet=gross-(position.feeRemaining??fee),pnl=remainingNet+(position.partialPnl||0);
+     equity+=remainingNet;peak=Math.max(peak,equity);
      const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
      trades.push({...position,exit,exitIndex:i,exitTime:b.t,exitReason:resolved.reason,pnl,r:pnl/position.riskCash});
      position=null;
