@@ -1070,6 +1070,12 @@ function runBacktestHealthChecks(){
  advancePositionProtection(managedBuy,{o:100,h:111,l:99,c:108},2,1);
  add('انتقال حد ضرر به سربه‌سر و تریلینگ صعودی',managedBuy.sl===105,'پس از لمس ۱R، حد ضرر با لحاظ هزینه به سمت سود منتقل و با ATR دنبال می‌شود.');
  const priorStop=managedBuy.sl;
+ const partialToggle=$('btPartialEnabled'),partialPct=$('btPartialPct'),oldPartial=partialToggle?.checked,oldPct=partialPct?.value;
+ if(partialToggle)partialToggle.checked=true;if(partialPct)partialPct.value='50';
+ const partialPosition={side:'BUY',entry:100,qty:2,sl:90,initialRisk:10,feeRemaining:4};
+ const partialResult=takePartialAtOneR(partialPosition,{o:100,h:110,l:99,c:108},4);
+ add('خروج پله‌ای ۵۰٪ در ۱R با تقسیم هزینه',partialResult===8&&partialPosition.qty===1&&partialPosition.feeRemaining===2&&partialPosition.partialPnl===8,'نصف حجم در ۱R بسته و کارمزد متناسب بین دو بخش تقسیم می‌شود.');
+ if(partialToggle)partialToggle.checked=oldPartial;if(partialPct)partialPct.value=oldPct??'50';
  advancePositionProtection(managedBuy,{o:108,h:109,l:106,c:107},2,1);
  add('عدم عقب‌نشینی حد ضرر متحرک',managedBuy.sl>=priorStop,'حد ضرر متحرک فقط در جهت کاهش ریسک حرکت می‌کند.');
  if(protectToggle)protectToggle.checked=oldProtect;
