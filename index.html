@@ -950,7 +950,7 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
    const resolved=resolveBracketExit(position,b);
-   if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
+   if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);advanceSwingStop(position,hist,ATR(hist,14));}
    if(resolved){
     const exit=resolved.exit;
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
@@ -993,7 +993,7 @@ function runOutOfSampleBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
+    if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);advanceSwingStop(position,hist,ATR(hist,14));}
    if(resolved){
      const exit=resolved.exit;
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
@@ -1100,7 +1100,7 @@ function runBacktestHealthChecks(){
  if(protectToggle)protectToggle.checked=oldProtect;
  const swingToggle=$('btSwingStop'),oldSwing=swingToggle?.checked;if(swingToggle)swingToggle.checked=true;
  const swingPosition={side:'BUY',entry:100,entryIndex:0,initialRisk:10,sl:90};
- const swingHist=[{o:100,h:102,l:99,c:101},{o:101,h:103,l:100,c:102},{o:102,h:104,l:101,c:103},{o:103,h:104,l:100,c:102},{o:102,h:103,l:98,c:99},{o:99,h:101,l:97,c:100},{o:100,h:104,l:99,c:103},{o:103,h:105,l:102,c:104},{o:104,h:106,l:103,c:105}];
+ const swingHist=[{o:100,h:102,l:99,c:101},{o:101,h:103,l:98,c:102},{o:102,h:104,l:97,c:103},{o:103,h:104,l:96,c:102},{o:102,h:103,l:98,c:99},{o:99,h:101,l:99,c:100},{o:100,h:104,l:100,c:103},{o:103,h:105,l:101,c:104},{o:104,h:106,l:102,c:105}];
  advanceSwingStop(swingPosition,swingHist,2);
  add('حد ضرر ساختاری سوئینگ',swingPosition.sl>90&&swingPosition.sl<105,'سوئینگ فقط پس از تأیید دو کندل بعدی و بافر ATR برای کاهش ریسک استفاده می‌شود.');
  if(swingToggle)swingToggle.checked=oldSwing;
