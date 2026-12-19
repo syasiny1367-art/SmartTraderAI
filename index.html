@@ -877,6 +877,36 @@ function runStrategyBacktests(){
 }
 
 
+
+function simulateOOSCostCase(name,split,mode,sl,mult,rr,fee,initial,riskPct){
+ let equity=initial,peak=initial,maxDDPct=0,position=null,trades=[];
+ for(let i=split;i<bars.length;i++){
+  const hist=bars.slice(0,i+1),b=bars[i];
+  if(position){
+   const hitSL=position.side==='BUY'?b.l<=position.sl:b.h>=position.sl;
+   const hitTP=position.side==='BUY'?b.h>=position.target:b.l<=position.target;
+   if(hitSL||hitTP){
+    const exit=hitSL?position.sl:position.target;
+    const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
+    const pnl=gross-fee;equity+=pnl;peak=Math.max(peak,equity);
+    maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);
+    trades.push({pnl});position=null;
+   }
+  }
+  if(!position&&i<bars.length-1){
+   const side=strategyBacktestSignal(hist,name);
+   if(side){
+    const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:sl*rr,entry=bars[i+1].o;
+    if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
+     const riskCash=equity*riskPct/100,qty=riskCash/dist;
+     position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
+    }
+   }
+  }
+ }
+ const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0));
+ return{count:trades.length,net:trades.reduce((a,t)=>a+t.pnl,0),wr:trades.length?wins.length/trades.length*100:0,pf:grossLoss?grossWin/grossLoss:grossWin?'∞':'—',ddPct:maxDDPct};
+}
 function runOutOfSampleBacktests(){
  const report=$('outOfSampleReport');
  const dataCheck=validateBacktestBars(bars,160);
@@ -933,7 +963,22 @@ function runOutOfSampleBacktests(){
  ['استراتژی','معاملات OOS','وین‌ریت','خالص سود/زیان','بیشینه افت٪','PF','بخش ۱','بخش ۲','بخش ۳'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th)});head.append(hr);table.append(head);
  const body=document.createElement('tbody');
  results.forEach(q=>{const tr=document.createElement('tr');const vals=[q.name,q.count,q.count?q.wr.toFixed(1)+'٪':'—',q.count?q.net.toFixed(2):'—',q.count?q.ddPct.toFixed(1)+'٪':'—',q.pf,...q.segments.map(x=>x.count+' معامله / '+(x.count?x.net.toFixed(2):'—'))];vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===3)td.className=q.net>=0?'profit':'loss';tr.append(td)});body.append(tr)});
+
  table.append(body);wrap.append(table);
+ const stressTitle=document.createElement('b');stressTitle.textContent='آزمون حساسیت به هزینه معامله';
+ const stressNote=document.createElement('div');stressNote.className='detail';stressNote.textContent=fee===0?'هزینه پایه صفر است؛ برای معنی‌دار شدن این آزمون، کارمزد و لغزش واقعی نماد را در تنظیمات وارد کن.':'هر استراتژی دوباره با هزینه پایه، ۱٫۵ برابر و ۲ برابر اجرا می‌شود؛ اندازه موقعیت و موجودی در هر سناریو دوباره محاسبه می‌شوند.';
+ wrap.append(stressTitle,stressNote);
+ const stressTable=document.createElement('table');stressTable.className='trade-table';
+ const sh=document.createElement('thead'),sr=document.createElement('tr');
+ ['استراتژی','هزینه پایه','۱٫۵ برابر هزینه','۲ برابر هزینه'].forEach(x=>{const th=document.createElement('th');th.textContent=x;sr.append(th)});sh.append(sr);stressTable.append(sh);
+ const sb=document.createElement('tbody');
+ results.forEach(q=>{
+  const cases=[1,1.5,2].map(multiplier=>simulateOOSCostCase(q.name,split,mode,sl,mult,rr,fee*multiplier,initial,riskPct));
+  const tr=document.createElement('tr'),vals=[q.name,...cases.map((c,i)=>c.net.toFixed(2)+' · '+c.count+' معامله · DD '+c.ddPct.toFixed(1)+'٪')];
+  vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j>0)td.className=cases[j-1].net>=0?'profit':'loss';tr.append(td)});sb.append(tr);
+ });
+ stressTable.append(sb);wrap.append(stressTable);
+
  results.forEach(q=>{
   const card=document.createElement('div');card.className='strategy-card';
   const h=document.createElement('b');h.textContent=q.name+' · جزئیات دوره آزمون';
