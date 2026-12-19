@@ -1044,6 +1044,15 @@ function runBacktestHealthChecks(){
  add('اجرای حد ضرر در گپ نامطلوب',gapStop&&gapStop.exit===92&&gapStop.reason.startsWith('حد ضرر'),'اگر قیمت بازشدن از حد ضرر عبور کرده باشد، خروج با قیمت بازشدن شبیه‌سازی می‌شود.');
  const gapTarget=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:112,h:114,l:111,c:113});
  add('اجرای بهتر حد سود در گپ مطلوب',gapTarget&&gapTarget.exit===112&&gapTarget.reason==='حد سود','گپ مطلوب با قیمت بازشدن بهتر از هدف لحاظ می‌شود.');
+ const protectToggle=$('btSmartProtect'),oldProtect=protectToggle?.checked;
+ if(protectToggle)protectToggle.checked=true;
+ const managedBuy={side:'BUY',entry:100,sl:90,initialRisk:10,qty:1};
+ advancePositionProtection(managedBuy,{o:100,h:111,l:99,c:108},2,1);
+ add('انتقال حد ضرر به سربه‌سر و تریلینگ صعودی',managedBuy.sl===105,'پس از لمس ۱R، حد ضرر با لحاظ هزینه به سمت سود منتقل و با ATR دنبال می‌شود.');
+ const priorStop=managedBuy.sl;
+ advancePositionProtection(managedBuy,{o:108,h:109,l:106,c:107},2,1);
+ add('عدم عقب‌نشینی حد ضرر متحرک',managedBuy.sl>=priorStop,'حد ضرر متحرک فقط در جهت کاهش ریسک حرکت می‌کند.');
+ if(protectToggle)protectToggle.checked=oldProtect;
  const bothHit=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:100,h:112,l:94,c:105});
  add('اولویت حد ضرر در برخورد هم‌زمان',bothHit&&bothHit.exit===95&&bothHit.reason.includes('هر دو سطح'),'وقتی ترتیب برخورد درون کندل معلوم نیست، فرض محافظه‌کارانه حد ضرر اول است.');
  add('کنترل سیگنال تکراری هم‌جهت',isStrategySignalCoolingDown('BUY',11,'BUY',10)&&!isStrategySignalCoolingDown('SELL',11,'BUY',10)&&!isStrategySignalCoolingDown('BUY',12,'BUY',10),'ورود هم‌جهت در کندل بعدی محدود می‌شود؛ جهت مخالف و پس از فاصله بیشتر آزاد است.');
