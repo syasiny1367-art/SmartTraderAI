@@ -835,7 +835,7 @@ function runStrategyBacktests(){
      const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=eq*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-      if(qty>0)position={side,entry,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
+      if(qty>0){position={side,entry,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
      }
     }
    }
@@ -886,7 +886,7 @@ function runStrategyBacktests(){
 
 
 function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
- let equity=initial,peak=initial,maxDDPct=0,position=null,trades=[];
+ let equity=initial,peak=initial,maxDDPct=0,position=null,trades=[],lastEntrySide=null,lastEntryIndex=-999;
  for(let i=split;i<bars.length;i++){
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
@@ -901,11 +901,11 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
   }
   if(!position&&i<bars.length-1){
    const side=strategyBacktestSignal(hist,name);
-   if(side){
+   if(side&&!isStrategySignalCoolingDown(side,i,lastEntrySide,lastEntryIndex)){
     const a=ATR(hist,14),dist=mode==='atr'?(a||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
     if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
      const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-     if(qty>0)position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};
+     if(qty>0){position={side,entry,qty,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
     }
    }
   }
@@ -932,10 +932,9 @@ function runOutOfSampleBacktests(){
   for(let i=split;i<bars.length;i++){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
-    const hitSL=position.side==='BUY'?b.l<=position.sl:b.h>=position.sl;
-    const hitTP=position.side==='BUY'?b.h>=position.target:b.l<=position.target;
-    if(hitSL||hitTP){
-     const exit=hitSL?position.sl:position.target;
+    const resolved=resolveBracketExit(position,b);
+    if(resolved){
+     const exit=resolved.exit;
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
      const pnl=gross-fee;
      equity+=pnl;peak=Math.max(peak,equity);
@@ -950,7 +949,7 @@ function runOutOfSampleBacktests(){
      const atrNow=ATR(hist,14),dist=mode==='atr'?(atrNow||0)*mult:sl,goal=mode==='atr'?dist*rr:tp,entry=bars[i+1].o;
      if(dist>0&&goal>0&&Number.isFinite(entry)&&entry>0){
       const riskCash=equity*riskPct/100,qty=riskCash>fee?(riskCash-fee)/dist:0;
-      if(qty>0)position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;
+      if(qty>0){position={side,entry,entryIndex:i+1,entryTime:bars[i+1].t,qty,riskCash,sl:side==='BUY'?entry-dist:entry+dist,target:side==='BUY'?entry+goal:entry-goal};lastEntrySide=side;lastEntryIndex=i;}
      }
     }
    }
@@ -1019,6 +1018,12 @@ function runBacktestHealthChecks(){
  add('رد ساختار OHLC ناسازگار',!validateBacktestBars(broken,1).valid,'سقف باید از قیمت باز/بسته/کف کمتر نباشد.');
  add('رد ریسک بیش از ۱۰٪',!validateBacktestSettings('atr',10,10,1.5,2,0,10000,11).valid,'ریسک بیش از سقف مجاز رد می‌شود.');
  add('پذیرش تنظیمات معتبر',validateBacktestSettings('atr',10,10,1.5,2,0,10000,1).valid,'تنظیمات معتبر باید پذیرفته شود.');
+ const gapStop=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:92,h:112,l:90,c:105});
+ add('اجرای حد ضرر در گپ نامطلوب',gapStop&&gapStop.exit===92&&gapStop.reason.startsWith('حد ضرر'),'اگر قیمت بازشدن از حد ضرر عبور کرده باشد، خروج با قیمت بازشدن شبیه‌سازی می‌شود.');
+ const gapTarget=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:112,h:114,l:111,c:113});
+ add('اجرای بهتر حد سود در گپ مطلوب',gapTarget&&gapTarget.exit===112&&gapTarget.reason==='حد سود','گپ مطلوب با قیمت بازشدن بهتر از هدف لحاظ می‌شود.');
+ const bothHit=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:100,h:112,l:94,c:105});
+ add('اولویت حد ضرر در برخورد هم‌زمان',bothHit&&bothHit.exit===95&&bothHit.reason.includes('هر دو سطح'),'وقتی ترتیب برخورد درون کندل معلوم نیست، فرض محافظه‌کارانه حد ضرر اول است.');
  add('کنترل سیگنال تکراری هم‌جهت',isStrategySignalCoolingDown('BUY',11,'BUY',10)&&!isStrategySignalCoolingDown('SELL',11,'BUY',10)&&!isStrategySignalCoolingDown('BUY',12,'BUY',10),'ورود هم‌جهت در کندل بعدی محدود می‌شود؛ جهت مخالف و پس از فاصله بیشتر آزاد است.');
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
  out.innerHTML='<b>نتیجه آزمون سلامت: '+tests.filter(t=>t.ok).length+'/'+tests.length+' موفق</b>'+rows;
