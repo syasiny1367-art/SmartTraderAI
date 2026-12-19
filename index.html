@@ -905,12 +905,12 @@ function runStrategyBacktests(){
   }
   if(position){openAtEnd=1;const mark=bars.at(-1).c;position={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty-(position.feeRemaining??fee),realizedPartialPnl:position.partialPnl||0,exposure:Math.abs(position.qty*mark)};}
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
-  results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,guardPauses,dailyPauses,trades,openPosition:position});
+  results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,guardPauses,trades,openPosition:position});
  }
  const ranked=[...results].sort((a,b)=>b.net-a.net||a.ddPct-b.ddPct||((b.pf==='∞'?1e9:Number(b.pf)||0)-(a.pf==='∞'?1e9:Number(a.pf)||0)));
  const board=document.createElement('div');board.className='strategy-card strategy-leaderboard';
  const boardTitle=document.createElement('b');boardTitle.textContent='رتبه‌بندی عملکرد استراتژی‌ها';
- const boardNote=document.createElement('div');boardNote.className='detail';boardNote.textContent='ترتیب بر اساس خالص سود/زیان؛ در تساوی، افت سرمایه کمتر و سپس ضریب سود بالاتر. توقف محافظتی پس از باخت متوالی در '+results.reduce((a,q)=>a+q.guardPauses,0)+' نوبت توقف پس از باخت و '+results.reduce((a,q)=>a+q.dailyPauses,0)+' نوبت محدودیت روزانه اعمال شد. این رتبه‌بندی فقط عملکرد گذشته روی داده فعلی را نشان می‌دهد و پیش‌بینی آینده نیست.';
+ const boardNote=document.createElement('div');boardNote.className='detail';boardNote.textContent='ترتیب بر اساس خالص سود/زیان؛ در تساوی، افت سرمایه کمتر و سپس ضریب سود بالاتر. محدودیت زیان روزانه و توقف پس از باخت متوالی در ورودهای جدید اعمال می‌شوند. این رتبه‌بندی فقط عملکرد گذشته روی داده فعلی را نشان می‌دهد و پیش‌بینی آینده نیست.';
  const rankTable=document.createElement('table');rankTable.className='trade-table';
  const rankHead=document.createElement('thead'),rankHr=document.createElement('tr');
  ['رتبه','استراتژی','معاملات','وین‌ریت','خالص سود/زیان','بیشینه افت٪','PF','میانگین R'].forEach(x=>{const th=document.createElement('th');th.textContent=x;rankHr.append(th)});rankHead.append(rankHr);rankTable.append(rankHead);
@@ -1026,10 +1026,10 @@ function runOutOfSampleBacktests(){
   if(position){const mark=bars.at(-1).c;openPosition={...position,markPrice:mark,unrealizedPnl:(position.side==='BUY'?mark-position.entry:position.entry-mark)*position.qty-(position.feeRemaining??fee),realizedPartialPnl:position.partialPnl||0,exposure:Math.abs(position.qty*mark)};}
   const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0);
   const segments=segmentStart.map((start,j)=>{const end=segmentEnd[j],ts=trades.filter(t=>t.exitIndex>=start&&t.exitIndex<end),w=ts.filter(t=>t.pnl>0).length;return{count:ts.length,wr:ts.length?w/ts.length*100:0,net:ts.reduce((a,t)=>a+t.pnl,0)}});
-  results.push({name,trades,openPosition,count:trades.length,wr:trades.length?wins.length/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:grossLoss?grossWin/grossLoss:grossWin?'∞':'—',segments,guardPauses,dailyPauses});
+  results.push({name,trades,openPosition,count:trades.length,wr:trades.length?wins.length/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:grossLoss?grossWin/grossLoss:grossWin?'∞':'—',segments,guardPauses});
  }
  const wrap=document.createElement('div');
- const intro=document.createElement('div');intro.className='detail';intro.textContent='تقسیم زمانی: '+split+' کندل ابتدایی برای گرم‌کردن اندیکاتورها و تاریخچه؛ '+testBars+' کندل پایانی برای آزمون واقعی. هیچ معامله‌ای پیش از نقطه جداسازی شمرده نشده است. دوره آزمون به سه بخش متوالی تقسیم شده است. توقف محافظتی پس از باخت متوالی در '+results.reduce((a,q)=>a+q.guardPauses,0)+' نوبت فعال شد. تنظیمات استراتژی در این ارزیابی بهینه‌سازی نشده‌اند.';
+ const intro=document.createElement('div');intro.className='detail';intro.textContent='تقسیم زمانی: '+split+' کندل ابتدایی برای گرم‌کردن اندیکاتورها و تاریخچه؛ '+testBars+' کندل پایانی برای آزمون واقعی. هیچ معامله‌ای پیش از نقطه جداسازی شمرده نشده است. دوره آزمون به سه بخش متوالی تقسیم شده است. توقف پس از باخت متوالی و محدودیت زیان روزانه در ورودهای جدید اعمال می‌شوند. تنظیمات استراتژی در این ارزیابی بهینه‌سازی نشده‌اند.';
  wrap.append(intro);
  const thin=results.filter(q=>q.count<10);
  if(thin.length){const warning=document.createElement('div');warning.className='note';warning.textContent='هشدار نمونه آماری کوچک: '+thin.map(q=>q.name+' ('+q.count+' معامله)').join('، ')+'. کمتر از ۱۰ معامله برای نتیجه‌گیری قابل اتکا کافی نیست.';wrap.append(warning);}
