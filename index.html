@@ -776,7 +776,7 @@ function runBacktest(){
  for(let i=60;i<bars.length;i++){
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
   if(position){
-   let resolved=resolveBracketExit(position,b);if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
+   let resolved=resolveBracketExit(position,b);if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
    if(exit!==null){
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
     const remainingNet=gross-(position.feeRemaining??fee),net=remainingNet+(position.partialPnl||0),rMultiple=net/position.riskCash;
@@ -859,7 +859,7 @@ function runStrategyBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){eq+=partialPnl;peak=Math.max(peak,eq);const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
+    if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){eq+=partialPnl;peak=Math.max(peak,eq);const dd=peak-eq;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
      const exit=resolved.exit,hitSL=resolved.reason.startsWith('حد ضرر');
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
@@ -931,7 +931,7 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
   const hist=bars.slice(0,i+1),b=bars[i];
   if(position){
    const resolved=resolveBracketExit(position,b);
-   if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
+   if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);maxDDPct=Math.max(maxDDPct,peak>0?(peak-equity)/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
     const exit=resolved.exit;
     const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
@@ -974,7 +974,7 @@ function runOutOfSampleBacktests(){
    const hist=bars.slice(0,i+1),b=bars[i];
    if(position){
     const resolved=resolveBracketExit(position,b);
-    if(!resolved){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
+    if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);}advancePositionProtection(position,b,ATR(hist,14),fee);}
    if(resolved){
      const exit=resolved.exit;
      const gross=(position.side==='BUY'?exit-position.entry:position.entry-exit)*position.qty;
