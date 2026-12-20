@@ -659,7 +659,9 @@ function validateBacktestBars(data,minBars=60){
  let previousTime=null;
  (Array.isArray(data)?data:[]).forEach((b,i)=>{
   if(![b.o,b.h,b.l,b.c].every(Number.isFinite)){errors.push('مقادیر OHLC در کندل '+(i+1)+' معتبر نیست.');return}
+  if([b.o,b.h,b.l,b.c].some(v=>v<=0))errors.push('قیمت صفر یا منفی در کندل '+(i+1)+' معتبر نیست.');
   if(b.h<Math.max(b.o,b.c,b.l)||b.l>Math.min(b.o,b.c,b.h))errors.push('ساختار OHLC در کندل '+(i+1)+' ناسازگار است.');
+  if(b.v!==undefined&&(!Number.isFinite(b.v)||b.v<0))errors.push('حجم در کندل '+(i+1)+' معتبر نیست.');
   if(Number.isFinite(b.t)&&b.t>0){
    if(previousTime!==null&&b.t<=previousTime)errors.push('ترتیب زمانی یا زمان تکراری در کندل '+(i+1)+' مشکل دارد.');
    previousTime=b.t;
@@ -1399,6 +1401,10 @@ function runBacktestHealthChecks(){
  add('رد ترتیب زمانی نامعتبر',!validateBacktestBars(reversed,2).valid,'زمان کندل‌ها باید صعودی و بدون تکرار باشد.');
  const broken=[{o:10,h:8,l:9,c:10,t:1000}];
  add('رد ساختار OHLC ناسازگار',!validateBacktestBars(broken,1).valid,'سقف باید از قیمت باز/بسته/کف کمتر نباشد.');
+ const nonPositive=[{o:10,h:11,l:0,c:10,t:1000}];
+ add('رد قیمت صفر یا منفی',!validateBacktestBars(nonPositive,1).valid,'قیمت‌های OHLC باید مثبت باشند.');
+ const badVolume=[{o:10,h:11,l:9,c:10,v:-1,t:1000}];
+ add('رد حجم منفی یا نامعتبر',!validateBacktestBars(badVolume,1).valid,'حجم در صورت وجود باید عددی و غیرمنفی باشد.');
  add('رد ریسک بیش از ۱۰٪',!validateBacktestSettings('atr',10,10,1.5,2,0,10000,11).valid,'ریسک بیش از سقف مجاز رد می‌شود.');
  add('پذیرش تنظیمات معتبر',validateBacktestSettings('atr',10,10,1.5,2,0,10000,1).valid,'تنظیمات معتبر باید پذیرفته شود.');
  const gapStop=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:92,h:112,l:90,c:105});
