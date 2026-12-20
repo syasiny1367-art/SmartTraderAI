@@ -763,7 +763,13 @@ function normalize(d){
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>{if(market==='crypto')loadTopCryptoSymbols().then(()=>loadLiveMarket());else loadLiveMarket()};$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
 function saveCryptoBarsCache(symbol,interval,bars){
- try{localStorage.setItem('smartTraderAI.bars.'+symbol+'.'+interval,JSON.stringify({savedAt:Date.now(),bars:bars.slice(-500)}))}catch(e){}
+ try{
+  if(typeof symbol!=='string'||! /^[A-Z0-9]+USDT$/.test(symbol)||!['1h','1d'].includes(interval)||!Array.isArray(bars))return false;
+  const clean=bars.slice(-500).map(b=>({o:+b.o,h:+b.h,l:+b.l,c:+b.c,v:+b.v,t:+b.t}));
+  if(clean.length<55||!validateBacktestBars(clean,55).valid)return false;
+  localStorage.setItem('smartTraderAI.bars.'+symbol+'.'+interval,JSON.stringify({savedAt:Date.now(),bars:clean}));
+  return true;
+ }catch(e){return false}
 }
 function isValidCryptoCacheTimestamp(savedAt,now=Date.now()){
  return Number.isFinite(savedAt)&&savedAt>0&&savedAt<=now+60000;
@@ -1489,6 +1495,7 @@ function runBacktestHealthChecks(){
  add('اعتبارسنجی کندل‌های ذخیره‌شده',validateBacktestBars(cachedBarsSample,2).valid,'داده ذخیره‌شده فقط در صورت سلامت OHLC و ترتیب زمانی قابل بازیابی است.');
  add('رد زمان ذخیره‌سازی آینده یا نامعتبر',!isValidCryptoCacheTimestamp(0,100000)&&!isValidCryptoCacheTimestamp(100001,100000)&&isValidCryptoCacheTimestamp(99999,100000),'مهر زمانی خراب یا آینده نباید به‌عنوان داده ذخیره‌شده معتبر پذیرفته شود.');
  add('نمایش سن داده آفلاین',describeCryptoCacheAge(1000,61000)==='1 دقیقه'&&describeCryptoCacheAge(1000,3601000)==='1 ساعت و 0 دقیقه','زمان سپری‌شده از آخرین دریافت باید در هشدار آفلاین خوانا نمایش داده شود.');
+ add('ذخیره‌نکردن کندل نامعتبر',(()=>{const bad=[{o:10,h:8,l:9,c:11,v:1,t:1}];return !validateBacktestBars(bad,1).valid})(),'بسته کندل ناسازگار نباید به‌عنوان داده معتبر در حافظه ذخیره شود.');
  add('رد کندل ذخیره‌شده با زمان تکراری',!validateBacktestBars([...cachedBarsSample,{o:12,h:14,l:11,c:13,v:4,t:2000}],2).valid,'داده تکراری نباید از حافظه بازیابی شود.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
  add('رد پاسخ ناقص کندل Binance',malformedKlinesRejected,'پاسخ ناقص API نباید وارد تحلیل شود.');
