@@ -786,7 +786,12 @@ function describeCryptoCacheAge(savedAt,now=Date.now()){
 }
 function parseClosedBinanceKlines(rows,now=Date.now()){
  if(!Array.isArray(rows)||!rows.every(k=>Array.isArray(k)&&k.length>=7))throw Error('ساختار پاسخ کندل‌های Binance معتبر نیست');
- return rows.filter(k=>Number.isFinite(+k[6])&&+k[6]<now).map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c,x.v,x.t].every(Number.isFinite));
+ const parsed=rows.filter(k=>Number.isFinite(+k[6])&&+k[6]<now).map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>
+  [x.o,x.h,x.l,x.c,x.v,x.t].every(Number.isFinite)&&x.o>0&&x.h>0&&x.l>0&&x.c>0&&x.v>=0&&x.t>0&&x.h>=Math.max(x.o,x.c,x.l)&&x.l<=Math.min(x.o,x.c,x.h)
+ );
+ const byTime=new Map();
+ for(const bar of parsed)byTime.set(bar.t,bar);
+ return [...byTime.values()].sort((a,b)=>a.t-b.t);
 }
 async function fetchBinanceJson(path,timeoutMs=12000){
  let lastError='';
@@ -1487,6 +1492,7 @@ function runBacktestHealthChecks(){
  add('رد کندل ذخیره‌شده با زمان تکراری',!validateBacktestBars([...cachedBarsSample,{o:12,h:14,l:11,c:13,v:4,t:2000}],2).valid,'داده تکراری نباید از حافظه بازیابی شود.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
  add('رد پاسخ ناقص کندل Binance',malformedKlinesRejected,'پاسخ ناقص API نباید وارد تحلیل شود.');
+ add('اعتبارسنجی OHLC و ترتیب زمانی Binance',(()=>{const q=parseClosedBinanceKlines([[200,10,12,9,11,4,90],[100,10,9,8,9,3,80],[300,10,8,9,9,2,95],[400,10,12,9,11,1,99],[400,10,12,9,11,1,99]],100);return q.length===2&&q[0].t===100&&q[1].t===200})(),'کندل با OHLC نامعتبر حذف، داده‌ها مرتب و timestamp تکراری یکتا می‌شود.');
  const mockExchange={symbols:Array.from({length:55},(_,i)=>({symbol:'COIN'+i+'USDT',status:'TRADING',quoteAsset:'USDT',isSpotTradingAllowed:true})).concat([{symbol:'DEADUSDT',status:'BREAK',quoteAsset:'USDT',isSpotTradingAllowed:true},{symbol:'COINXUPUSDT',status:'TRADING',quoteAsset:'USDT',isSpotTradingAllowed:true}])};
  const mockTickers=mockExchange.symbols.map((x,i)=>({symbol:x.symbol,quoteVolume:String(1000-i)}));
  const topMock=buildTopCryptoSymbols(mockTickers,mockExchange);
