@@ -16,7 +16,7 @@
 <div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSmartProtect" type="checkbox" checked style="width:auto"> انتقال حد ضرر به سربه‌سر پس از ۱R و تریلینگ ATR</label></div><div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btSwingStop" type="checkbox" style="width:auto"> حد ضرر ساختاری بر اساس آخرین سوئینگ تأییدشده + بافر ۰٫۲۵ ATR</label></div><div class="row"><label style="font-size:11px">درصد خروج پله‌ای در ۱R<br><input id="btPartialPct" type="number" min="10" max="90" step="5" value="50" style="width:100%;margin-top:5px"></label><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btPartialEnabled" type="checkbox" checked style="width:auto"> فعال‌سازی خروج پله‌ای</label></div>
 <div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btLossGuard" type="checkbox" checked style="width:auto"> توقف ورود پس از باخت‌های متوالی</label><label style="font-size:11px">حد باخت متوالی<br><input id="btMaxLossStreak" type="number" min="1" max="10" step="1" value="3" style="width:100%;margin-top:5px"></label><label style="font-size:11px">وقفه پس از حد باخت (کندل)<br><input id="btLossCooldown" type="number" min="1" max="200" step="1" value="10" style="width:100%;margin-top:5px"></label></div><div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btDailyGuard" type="checkbox" checked style="width:auto"> محدودیت زیان روزانه</label><label style="font-size:11px">حد زیان روزانه٪<br><input id="btDailyLossPct" type="number" min="0.5" max="20" step="0.5" value="3" style="width:100%;margin-top:5px"></label></div><div class="row"><button id="runBT">اجرای بک‌تست روی داده‌های بارگذاری‌شده</button></div>
 <div class="metrics"><div class="metric"><span>تعداد معاملات</span><b id="btCount">—</b></div><div class="metric"><span>وین‌ریت</span><b id="btWin">—</b></div><div class="metric"><span>سود / زیان خالص</span><b id="btNet">—</b></div><div class="metric"><span>حداکثر افت سرمایه</span><b id="btDD">—</b></div><div class="metric"><span>Profit Factor</span><b id="btPF">—</b></div><div class="metric"><span>میانگین R</span><b id="btAvgR">—</b></div><div class="metric"><span>موجودی نهایی</span><b id="btFinal">—</b></div><div class="metric"><span>بیشترین باخت متوالی</span><b id="btStreak">—</b></div><div class="metric"><span>سود/زیان تحقق‌یافته</span><b id="btRealized">—</b></div><div class="metric"><span>سود/زیان شناور</span><b id="btUnrealized">—</b></div><div class="metric"><span>ارزش موقعیت باز</span><b id="btExposure">—</b></div></div><div class="note" id="btReport">ابتدا داده تاریخی کندلی بارگذاری کن؛ حداقل ۱۰۰ کندل برای ارزیابی اولیه توصیه می‌شود. این بک‌تست تضمین‌کننده عملکرد آینده نیست.</div>
-</section>
+<section class="panel" style="margin-top:12px"><div class="top"><h3>دفتر ثبت بک‌تست خودکار</h3><span class="pill" id="autoJournalCount">۰ رکورد</span></div><div class="note" id="autoJournalSummary">پس از دریافت داده تازه و اجرای بک‌تست، نتیجه هر کندل اینجا ذخیره می‌شود.</div><div class="row"><button type="button" id="autoJournalRefresh">به‌روزرسانی گزارش</button><button type="button" id="autoJournalExport">خروجی CSV تاریخچه</button></div><div id="autoJournalRows"></div></section></section>
 <section class="panel" id="iranPanel" hidden><div class="top"><h2>داشبورد بورس ایران</h2><span class="pill">ماژول توسعه</span></div><div class="metrics"><div class="metric"><span>ارزش دلاری بورس</span><b>نیازمند داده بازار</b></div><div class="metric"><span>قیمت سهم نسبت به دلار</span><b>نیازمند داده سهم و ارز</b></div><div class="metric"><span>دلار آزاد</span><b>منبع متصل نیست</b></div><div class="metric"><span>دلار توافقی</span><b>منبع متصل نیست</b></div></div><div class="note">مقایسه هم‌زمان دلار آزاد و توافقی، ارزش دلاری بازار و سهام، و پایش اطلاعیه‌های کدال در این ماژول پیش‌بینی شده است؛ تا اتصال منابع رسمی عدد یا خبر ساختگی نمایش داده نمی‌شود.</div></section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
 <script>
 const C={gold:{title:'تحلیل طلا جهانی',s:['XAUUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},forex:{title:'تحلیل فارکس',s:['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},crypto:{title:'تحلیل رمزارزها',s:['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','USDCUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'],f:[['1h','۱ ساعته'],['1d','روزانه']]},iran:{title:'تحلیل بورس ایران',s:['شاخص کل','شاخص هم‌وزن','نماد دلخواه'],f:[['1h','۱ ساعته'],['1d','روزانه']]}};let staleCryptoData=false;let market='gold',tf='5m',bars=[],backtestTrades=[],lastPortfolioR=[],manualChannel=null,manualChannelMode=false,manualChannelPoints=[];let channelUndoStack=[],channelRedoStack=[],channelLocked=false,autoChannelProposal=null;const chartViews={price:{count:100,end:0},rsi:{count:100,end:0}};const $=x=>document.getElementById(x);
@@ -855,10 +855,34 @@ function recordAutoBacktestSnapshot(symbol,interval,lastBar){
   const n=id=>{const el=$(id);return el?el.textContent.trim():''};
   history.push({key,market,symbol,interval,candleTime:lastBar?.t||0,checkedAt:Date.now(),trades:n('btCount'),winRate:n('btWin'),net:n('btNet'),drawdown:n('btDD'),profitFactor:n('btPF'),avgR:n('btAvgR')});
   localStorage.setItem('smartTraderAI.autoBacktests',JSON.stringify(history.slice(-500)));
+  renderAutoBacktestJournal();
   const status=$('status');if(status)status.textContent+=' · بک‌تست خودکار ثبت شد ('+history.length+' رکورد)';
   return true;
  }catch(e){return false}
 }
+function renderAutoBacktestJournal(){
+ const history=readAutoBacktestJournal().slice().reverse(),count=$('autoJournalCount'),summary=$('autoJournalSummary'),rows=$('autoJournalRows');
+ if(!count||!summary||!rows)return;
+ count.textContent=history.length+' رکورد';
+ const valid=history.filter(x=>Number.isFinite(Number(x.net))&&x.net!=='—'),positive=valid.filter(x=>Number(x.net)>0).length;
+ summary.textContent=history.length?'ثبت‌شده: '+history.length+' کندل یکتا · بک‌تست‌های دارای عدد سود/زیان: '+valid.length+' · نتایج مثبت: '+positive+' · نتایج منفی: '+(valid.length-positive)+'. این‌ها نتایج تاریخی‌اند و پیش‌بینی سود آینده نیستند.':'هنوز اجرای خودکار معتبری ثبت نشده است.';
+ rows.replaceChildren();
+ history.slice(0,12).forEach(x=>{
+  const item=document.createElement('div');item.className='detail';
+  const date=x.candleTime?new Date(x.candleTime).toLocaleString('fa-IR'):'زمان نامشخص';
+  item.textContent=x.market+' · '+x.symbol+' · '+x.interval+' · کندل '+date+' · معاملات '+x.trades+' · وین‌ریت '+x.winRate+' · خالص '+x.net+' · DD '+x.drawdown+' · PF '+x.profitFactor;
+  rows.append(item);
+ });
+}
+function exportAutoBacktestJournal(){
+ const history=readAutoBacktestJournal();
+ if(!history.length){$('autoJournalSummary').textContent='هنوز داده‌ای برای خروجی وجود ندارد.';return;}
+ const headers=['market','symbol','interval','candleTime','checkedAt','trades','winRate','net','drawdown','profitFactor','avgR'];
+ const csv='\\uFEFF'+[headers,...history.map(x=>headers.map(k=>x[k]??''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='SmartTraderAI_AutoBacktest_Journal.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+
 function isCryptoBarFresh(bar,interval,now=Date.now()){
  const duration=interval==='1h'?3600000:interval==='1d'?86400000:0;
  if(!bar||!duration||!Number.isFinite(bar.t)||bar.t<=0)return false;
@@ -1057,6 +1081,9 @@ function runBacktest(){
  $('btReport').textContent=trades.length?'روش مدیریت معامله: '+(mode==='atr'?'ATR(14) × '+atrMult+' برای SL و نسبت R:R برابر '+rr:'فاصله ثابت SL/TP')+' · ریسک هر معامله: '+riskPct+'٪ از موجودی لحظه‌ای · اندازه موقعیت بر اساس فاصله حد ضرر محاسبه شده است. برد: '+wins.length+' · باخت: '+losses.length+' · Profit Factor = سود ناخالص تقسیم بر زیان ناخالص. هزینه ثابت رفت‌وبرگشت هر معامله: '+fee+' واحد حساب. حجم محاسباتی، واحد دارایی است و به لات بروکر تبدیل نمی‌شود. '+(recent?'آخرین معاملات: '+recent:'')+'؛ توقف محافظتی پس از '+($('btMaxLossStreak')?.value||3)+' باخت متوالی، به مدت '+($('btLossCooldown')?.value||10)+' کندل: '+guardPauses+' بار فعال شد. سود/زیان تحقق‌یافته شامل خروج‌های بسته و خروج پله‌ای است؛ سود/زیان شناور و ارزش موقعیت باز جداگانه نمایش داده می‌شود.':'با قواعد فعلی در داده انتخاب‌شده معامله‌ای ایجاد نشد. برای ورود، RSI باید از بیرون محدوده وارد ناحیه شود؛ صرف ماندن RSI در ناحیه ورود تکراری ایجاد نمی‌کند.';
 }
 $('runBT').onclick=runBacktest;
+$('autoJournalRefresh').onclick=renderAutoBacktestJournal;
+$('autoJournalExport').onclick=exportAutoBacktestJournal;
+renderAutoBacktestJournal();
 $('refresh').onclick=loadLiveMarket;$('refresh').textContent='دریافت / تازه‌سازی داده زنده';
 
 
