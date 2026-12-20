@@ -677,9 +677,12 @@ function validateBacktestBars(data,minBars=60){
   if([b.o,b.h,b.l,b.c].some(v=>v<=0))errors.push('قیمت صفر یا منفی در کندل '+(i+1)+' معتبر نیست.');
   if(b.h<Math.max(b.o,b.c,b.l)||b.l>Math.min(b.o,b.c,b.h))errors.push('ساختار OHLC در کندل '+(i+1)+' ناسازگار است.');
   if(b.v!==undefined&&(!Number.isFinite(b.v)||b.v<0))errors.push('حجم در کندل '+(i+1)+' معتبر نیست.');
-  if(Number.isFinite(b.t)&&b.t>0){
-   if(previousTime!==null&&b.t<=previousTime)errors.push('ترتیب زمانی یا زمان تکراری در کندل '+(i+1)+' مشکل دارد.');
-   previousTime=b.t;
+  if(b.t!==undefined){
+   if(!Number.isFinite(b.t)||b.t<=0)errors.push('زمان کندل '+(i+1)+' نامعتبر است.');
+   else{
+    if(previousTime!==null&&b.t<=previousTime)errors.push('ترتیب زمانی یا زمان تکراری در کندل '+(i+1)+' مشکل دارد.');
+    previousTime=b.t;
+   }
   }else warnings.push('زمان بعضی کندل‌ها موجود نیست؛ گزارش زمان معاملات ممکن است ناقص باشد.');
  });
  return{valid:errors.length===0,errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
@@ -783,10 +786,11 @@ function normalize(d){
  if(!a)throw Error('ساختار فایل باید آرایه کندل یا candles/data/points باشد.');
  return a.map((v,i)=>{
   const rawTime=v.t??v.time??v.timestamp??v.date??v.datetime??v.openTime??v.open_time??v['open time']??v['unix timestamp'];
-  let t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);
+  let t=rawTime===undefined||rawTime===null||rawTime===''?undefined:(typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime));
   if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;
   const pick=(...keys)=>{for(const k of keys)if(v[k]!==undefined&&v[k]!==null&&v[k]!=='')return Number(v[k]);return NaN};
-  const b={o:pick('o','open'),h:pick('h','high'),l:pick('l','low'),c:pick('c','close'),t};
+  const b={o:pick('o','open'),h:pick('h','high'),l:pick('l','low'),c:pick('c','close')};
+  if(t!==undefined)b.t=t;
   const volume=pick('v','volume','vol');if(Number.isFinite(volume))b.v=volume;else if(v.v!==undefined||v.volume!==undefined||v.vol!==undefined)b.v=NaN;
   return b;
  });
@@ -846,14 +850,25 @@ function isMarketBarFresh(bar,interval,now=Date.now()){
  return !!(bar&&duration&&Number.isFinite(bar.t)&&bar.t>0&&bar.t<=now&&now-bar.t<=duration*2.5);
 }
 function readAutoBacktestJournal(){
- try{const x=JSON.parse(localStorage.getItem('smartTraderAI.autoBacktests')||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}
+ try{
+  const x=JSON.parse(localStorage.getItem('smartTraderAI.autoBacktests')||'[]');
+  if(!Array.isArray(x))return[];
+  const seen=new Set(),clean=[];
+  for(const item of x){
+   if(!item||typeof item!=='object'||typeof item.key!=='string'||!item.key||seen.has(item.key))continue;
+   if(!['gold','forex','crypto','iran'].includes(item.market)||typeof item.symbol!=='string'||typeof item.interval!=='string')continue;
+   if(!Number.isFinite(Number(item.candleTime))||Number(item.candleTime)<=0||!Number.isFinite(Number(item.checkedAt)))continue;
+   seen.add(item.key);clean.push(item);
+  }
+  return clean.slice(-500);
+ }catch(e){return[]}
 }
 function recordAutoBacktestSnapshot(symbol,interval,lastBar){
  try{
   if(!Array.isArray(bars)||bars.length<100||!isMarketBarFresh(lastBar,interval))return false;
   const n=id=>{const el=$(id);return el?el.textContent.trim():''};
   const report=n('btReport'),metrics=['btCount','btWin','btNet','btDD','btPF','btAvgR'].map(n);
-  if(/متوقف شد|داده کافی نیست|فقط برای مشاهده|نامعتبر/i.test(report)||metrics.some(v=>!v||v==='—'))return false;
+  if(/متوقف شد|داده کافی نیست|فقط برای مشاهده|نامعتبر/i.test(report)||metrics.some(v=>!v||v==='—')||!/^\\d+$/.test(metrics[0])||Number(metrics[0])<1||!Number.isFinite(Number(metrics[2])))return false;
   const history=readAutoBacktestJournal(),key=[market,symbol,interval,lastBar.t].join('|');
   if(history.some(x=>x.key===key))return false;
   history.push({key,market,symbol,interval,candleTime:lastBar.t,checkedAt:Date.now(),trades:n('btCount'),winRate:n('btWin'),net:n('btNet'),drawdown:n('btDD'),profitFactor:n('btPF'),avgR:n('btAvgR')});
@@ -1775,6 +1790,12 @@ function runBacktestHealthChecks(){
  add('کنترل تازگی کندل در تایم‌فریم‌های مختلف',isMarketBarFresh({t:freshnessNow-300000},'5m',freshnessNow)&&isMarketBarFresh({t:freshnessNow-3600000},'1h',freshnessNow)&&!isMarketBarFresh({t:freshnessNow-86400000},'5m',freshnessNow)&&!isMarketBarFresh({t:freshnessNow+60000},'1h',freshnessNow),'کندل کهنه یا دارای زمان آینده نباید برای تحلیل زنده پذیرفته شود.');
  const duplicateTimeProbe=validateBacktestBars([{o:1,h:2,l:.5,c:1.5,t:1000},{o:1.5,h:2,l:1,c:1.8,t:1000}],2);
  add('رد تاریخچه با timestamp تکراری',!duplicateTimeProbe.valid&&duplicateTimeProbe.errors.some(x=>x.includes('زمان تکراری')),'تکرار زمان کندل‌ها باید باعث توقف اعتبارسنجی شود.');
+ const malformedTime=validateBacktestBars([{o:1,h:2,l:.5,c:1.5,t:NaN}],1);
+ add('رد زمان موجود اما نامعتبر در فایل تاریخی',!malformedTime.valid&&malformedTime.errors.some(x=>x.includes('زمان کندل')),'زمان خالی می‌تواند هشدار باشد، اما زمان خراب نباید به‌عنوان داده معتبر عبور کند.');
+ const missingTime=validateBacktestBars([{o:1,h:2,l:.5,c:1.5}],1);
+ add('پذیرش OHLC معتبر بدون ستون زمان با هشدار',missingTime.valid&&missingTime.warnings.length>0,'فایل‌های فاقد زمان حفظ می‌شوند اما هشدار کیفیت زمانی دریافت می‌کنند.');
+ const journalProbe=readAutoBacktestJournal();
+ add('سلامت ساختار دفترچه بک‌تست',Array.isArray(journalProbe)&&journalProbe.length<=500&&journalProbe.every(x=>typeof x.key==='string'&&Number.isFinite(Number(x.candleTime))),'رکوردهای خراب و تکراری از تاریخچه قابل نمایش حذف می‌شوند.');
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
  out.innerHTML='<b>نتیجه آزمون سلامت: '+tests.filter(t=>t.ok).length+'/'+tests.length+' موفق</b>'+rows;
  out.style.color=tests.every(t=>t.ok)?'var(--good)':'var(--bad)';
