@@ -769,7 +769,9 @@ async function loadTopCryptoSymbols(){
   $('priceNote').textContent='فهرست پویا در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
  }
 }
+let marketRequestId=0;
 async function loadLiveMarket(){
+ const requestId=++marketRequestId,requestedMarket=market;
  const symbol=$('symbol').value, interval=tf;
  if(market==='iran'){
   $('status').textContent='● منبع بورس ایران هنوز متصل نیست';
@@ -781,11 +783,11 @@ async function loadLiveMarket(){
   try{
    const url='https://data-api.binance.vision/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit=500';
    const res=await fetch(url); if(!res.ok) throw Error('Binance HTTP '+res.status);
-   const rows=await res.json(); const a=rows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));
+   const rows=await res.json();if(requestId!==marketRequestId||requestedMarket!==market||symbol!==$('symbol').value||interval!==tf)return; const a=rows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));
    if(a.length<55) throw Error('تعداد کندل کافی نیست');
    show(a); $('priceNote').textContent='داده Binance · '+a.length+' کندل · آخرین کندل ممکن است هنوز در حال تشکیل باشد.';
    $('source').textContent='منبع داده: Binance public market-data API. داده فقط برای تحلیل است و سفارش واقعی ثبت نمی‌کند.';
-  }catch(e){$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}
+  }catch(e){if(requestId!==marketRequestId)return;$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}
   return;
  }
  $('status').textContent='● دریافت کندل زنده '+(market==='gold'?'طلا':'فارکس')+'…';
@@ -793,6 +795,7 @@ async function loadLiveMarket(){
   const url='https://biquote.io/api/'+encodeURIComponent(symbol)+'/ohlc?interval='+encodeURIComponent(interval)+'&limit=300';
   const res=await fetch(url); if(!res.ok) throw Error('Biquote HTTP '+res.status);
   const data=await res.json();
+  if(requestId!==marketRequestId||requestedMarket!==market||symbol!==$('symbol').value||interval!==tf)return;
   if(!Array.isArray(data.bars)) throw Error('ساختار پاسخ کندل معتبر نیست');
   const a=data.bars.filter(b=>!b.isOpen).map(b=>({o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+(b.tickVolume??b.volume??0),t:Date.parse(b.openTime)})).filter(b=>[b.o,b.h,b.l,b.c].every(Number.isFinite)).reverse();
   if(a.length<55) throw Error('کندل بسته‌شده کافی دریافت نشد: '+a.length);
@@ -801,6 +804,7 @@ async function loadLiveMarket(){
   $('source').textContent='داده زنده از فید MetaTrader 5 از طریق Biquote؛ قیمت‌ها مظنه CFD/کارگزار هستند، نه قیمت رسمی بورس. کندل باز برای جلوگیری از سیگنال ناپایدار حذف شده است.';
   $('status').textContent='● اتصال داده برقرار شد';
  }catch(e){
+  if(requestId!==marketRequestId)return;
   $('status').textContent='● دریافت داده ناموفق';
   $('priceNote').textContent='اتصال Biquote ناموفق بود: '+e.message+'؛ در صورت اختلال می‌توانی فایل تاریخی وارد کنی.';
  }
