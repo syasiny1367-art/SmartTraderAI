@@ -1293,7 +1293,7 @@ function runPortfolioBacktest(){
     positions[name]=null;
    }
   }
-  if(i<bars.length-1&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(equity+unrealized(b.c),dayStartEquity)){
+  if(i<bars.length-1&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(equity+Math.min(unrealized(b.c),adverseUnrealized(b)),dayStartEquity)){
    const candidates=names.filter(n=>!positions[n]).map(name=>({name,side:strategyBacktestSignal(hist,name)})).filter(x=>x.side&&!isStrategySignalCoolingDown(x.side,i,lastEntries[x.name].side,lastEntries[x.name].index));
    const hasBuy=candidates.some(x=>x.side==='BUY');
    if(candidates.length&&!portfolioHasConflictingSignals(candidates)){
@@ -1328,7 +1328,7 @@ function runPortfolioBacktest(){
  const compare=make('div','detail');compare.textContent='بازده سبد: '+portfolioReturn.toFixed(2)+'٪ · بازده خرید و نگهداری از ابتدای بازه آزمون: '+buyHoldReturn.toFixed(2)+'٪ · ارزش فرضی خرید و نگهداری: '+buyHoldEquity.toFixed(2)+'. این معیار فقط مقایسه مرجع است و هزینه و امکان اجرای واقعی آن جداگانه محاسبه نشده است.';curveBox.append(compare);wrap.append(curveBox);
  const summary=make('div','detail');summary.textContent=['معاملات بسته: '+trades.length,'وین‌ریت: '+(trades.length?(wins.length/trades.length*100).toFixed(1)+'٪':'—'),'سود/زیان تحقق‌یافته: '+net.toFixed(2),'بازده کل حساب: '+portfolioReturn.toFixed(2)+'٪','شناور: '+floating.toFixed(2),'موجودی + شناور: '+finalMarked.toFixed(2),'افت سرمایه حداکثر: '+maxDD.toFixed(2)+' ('+maxDDPct.toFixed(2)+'٪)','PF: '+(grossLoss?(grossWin/grossLoss).toFixed(2):(grossWin?'∞':'—')),'ریسک باز فعلی: '+openRisk().toFixed(2)+' / سقف '+(equity*capPct/100).toFixed(2),'ارزش اسمی پوزیشن‌ها: '+exposure.toFixed(2),'پوزیشن باز: '+openRows.length,'توقف پس از باخت متوالی: '+guardPauses+' بار'].join(' · ');
  wrap.append(summary);
- const note=make('div','detail');note.textContent='ورودها در کندل بعدی انجام می‌شوند. حد زیان روزانه با ارزش حساب شامل سود و زیان شناور در قیمت بسته‌شدن هر کندل کنترل می‌شود؛ مبنای روز با ارزش حساب در بازشدن نخستین کندل روز ثبت می‌شود. افت سرمایه حداکثر علاوه بر بسته‌شدن کندل، با قیمت نامطلوب داخل هر کندل نیز سنجیده می‌شود تا ریسک درون‌کندلی کمتر از واقع نشان داده نشود. اگر سیگنال خرید و فروش هم‌زمان وجود داشته باشد، ورودهای همان کندل کنار گذاشته می‌شوند. بودجه ریسک بین سیگنال‌های هم‌جهت تقسیم می‌شود؛ حد ریسک کل بر اساس فاصله تا حد ضرر فعلی و هزینه باقی‌مانده محاسبه می‌شود. پوزیشن‌های باز در انتها جداگانه گزارش می‌شوند.';wrap.append(note);
+ const note=make('div','detail');note.textContent='ورودها در کندل بعدی انجام می‌شوند. حد زیان روزانه با ارزش حساب شامل سود و زیان شناور کنترل می‌شود؛ برای جلوگیری از ورود تازه پس از عبور زیان درون‌کندلی از سقف، مقدار نامطلوب بین قیمت بسته‌شدن و کف/سقف مخالف پوزیشن نیز لحاظ می‌شود. مبنای روز با ارزش حساب در بازشدن نخستین کندل روز ثبت می‌شود. افت سرمایه حداکثر علاوه بر بسته‌شدن کندل، با قیمت نامطلوب داخل هر کندل نیز سنجیده می‌شود تا ریسک درون‌کندلی کمتر از واقع نشان داده نشود. اگر سیگنال خرید و فروش هم‌زمان وجود داشته باشد، ورودهای همان کندل کنار گذاشته می‌شوند. بودجه ریسک بین سیگنال‌های هم‌جهت تقسیم می‌شود؛ حد ریسک کل بر اساس فاصله تا حد ضرر فعلی و هزینه باقی‌مانده محاسبه می‌شود. پوزیشن‌های باز در انتها جداگانه گزارش می‌شوند.';wrap.append(note);
  const table=make('table','trade-table'),thead=make('thead'),hr=make('tr');
  ['استراتژی','معاملات','برد٪','خالص سود/زیان','اثر بر بازده (واحد٪)'].forEach(v=>{const th=make('th');th.textContent=v;hr.append(th)});thead.append(hr);table.append(thead);
  const body=make('tbody');
