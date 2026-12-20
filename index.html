@@ -1272,6 +1272,7 @@ function runPortfolioBacktest(){
  const report=$('portfolioBTReport');
  const dataCheck=validateBacktestBars(bars,120);
  if(!dataCheck.valid){report.textContent='بک‌تست سبدی متوقف شد: '+dataCheck.errors.join(' ');return}
+ const riskCheck=validateRiskControls();if(!riskCheck.valid){report.textContent='بک‌تست سبدی متوقف شد: '+riskCheck.errors.join(' ');return}
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),mult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
  const settingsCheck=validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct);
  if(!settingsCheck.valid){report.textContent=settingsCheck.errors.join(' ');return}
