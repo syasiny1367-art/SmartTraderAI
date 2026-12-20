@@ -762,6 +762,10 @@ function normalize(d){
 }
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>{if(market==='crypto')loadTopCryptoSymbols().then(()=>loadLiveMarket());else loadLiveMarket()};$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
+function parseClosedBinanceKlines(rows,now=Date.now()){
+ if(!Array.isArray(rows)||!rows.every(k=>Array.isArray(k)&&k.length>=7))throw Error('ساختار پاسخ کندل‌های Binance معتبر نیست');
+ return rows.filter(k=>Number.isFinite(+k[6])&&+k[6]<now).map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c,x.v,x.t].every(Number.isFinite));
+}
 async function fetchBinanceJson(path,timeoutMs=12000){
  let lastError='';
  for(const base of ['https://data-api.binance.vision','https://api.binance.com']){
@@ -811,10 +815,8 @@ async function loadLiveMarket(){
   try{
    const path='/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit=500';
    const rows=await fetchBinanceJson(path);
-   if(!Array.isArray(rows)||!rows.every(k=>Array.isArray(k)&&k.length>=7))throw Error('ساختار پاسخ کندل‌های Binance معتبر نیست');
    if(requestId!==marketRequestId||requestedMarket!==market||symbol!==$('symbol').value||interval!==tf)return;
-   const now=Date.now(),closedRows=rows.filter(k=>Number.isFinite(+k[6])&&+k[6]<now);
-   const a=closedRows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c,x.v,x.t].every(Number.isFinite));
+   const a=parseClosedBinanceKlines(rows);
    if(a.length<55) throw Error('کندل بسته‌شده کافی نیست؛ '+a.length+' کندل معتبر دریافت شد.');
    const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
    show(a); const lastClosed=new Date(a[a.length-1].t).toLocaleString('fa-IR'); $('priceNote').textContent='داده Binance · '+a.length+' کندل بسته‌شده · آخرین کندل: '+lastClosed+' · کندل ناتمام در تحلیل وارد نمی‌شود.';
@@ -1420,6 +1422,11 @@ function runBacktestHealthChecks(){
  add('تشخیص روند نزولی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(-.8))==='روند نزولی','داده مصنوعی نزولی باید در رژیم نزولی قرار گیرد.');
  add('تشخیص بازار رنج',classifyMarketRegime(syntheticRegime(0))==='رنج','داده مصنوعی خنثی باید در رژیم رنج قرار گیرد.');
 
+ const klineRow=(openTime,closeTime)=>[openTime,'10','12','9','11','25',closeTime,'0','0','0','0','0'];
+ const closedSample=parseClosedBinanceKlines([klineRow(1000,1999),klineRow(2000,3000)],2500);
+ add('حذف کندل ناتمام Binance',closedSample.length===1&&closedSample[0].t===1000,'فقط کندل‌هایی که زمان بسته‌شدنشان گذشته است وارد تحلیل می‌شوند.');
+ let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
+ add('رد پاسخ ناقص کندل Binance',malformedKlinesRejected,'پاسخ ناقص API نباید وارد تحلیل شود.');
  const valid=[{o:10,h:12,l:9,c:11,t:1000},{o:11,h:13,l:10,c:12,t:2000}];
  add('کندل‌های OHLC سالم',validateBacktestBars(valid,2).valid,'داده استاندارد باید پذیرفته شود.');
  const reversed=[...valid,{o:12,h:14,l:11,c:13,t:1500}];
