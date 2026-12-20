@@ -850,13 +850,16 @@ function readAutoBacktestJournal(){
 }
 function recordAutoBacktestSnapshot(symbol,interval,lastBar){
  try{
-  const history=readAutoBacktestJournal(),key=[market,symbol,interval,lastBar?.t].join('|');
-  if(history.some(x=>x.key===key))return false;
+  if(!Array.isArray(bars)||bars.length<100||!isMarketBarFresh(lastBar,interval))return false;
   const n=id=>{const el=$(id);return el?el.textContent.trim():''};
-  history.push({key,market,symbol,interval,candleTime:lastBar?.t||0,checkedAt:Date.now(),trades:n('btCount'),winRate:n('btWin'),net:n('btNet'),drawdown:n('btDD'),profitFactor:n('btPF'),avgR:n('btAvgR')});
+  const report=n('btReport'),metrics=['btCount','btWin','btNet','btDD','btPF','btAvgR'].map(n);
+  if(/متوقف شد|داده کافی نیست|فقط برای مشاهده|نامعتبر/i.test(report)||metrics.some(v=>!v||v==='—'))return false;
+  const history=readAutoBacktestJournal(),key=[market,symbol,interval,lastBar.t].join('|');
+  if(history.some(x=>x.key===key))return false;
+  history.push({key,market,symbol,interval,candleTime:lastBar.t,checkedAt:Date.now(),trades:n('btCount'),winRate:n('btWin'),net:n('btNet'),drawdown:n('btDD'),profitFactor:n('btPF'),avgR:n('btAvgR')});
   localStorage.setItem('smartTraderAI.autoBacktests',JSON.stringify(history.slice(-500)));
   renderAutoBacktestJournal();
-  const status=$('status');if(status)status.textContent+=' · بک‌تست خودکار ثبت شد ('+history.length+' رکورد)';
+  const status=$('status');if(status)status.textContent+=' · بک‌تست معتبر ثبت شد ('+Math.min(history.length,500)+' رکورد)';
   return true;
  }catch(e){return false}
 }
@@ -1766,25 +1769,41 @@ function runBacktestHealthChecks(){
 $('runBacktestHealth').onclick=runBacktestHealthChecks;
 $('runStrategyBT').onclick=runStrategyBacktests;
 
-// دریافت دوره‌ای داده و اجرای خودکار بک‌تست؛ فقط تا وقتی برنامه در مرورگر فعال است.
+// پایش دوره‌ای؛ در قطع اینترنت با فاصله افزایشی تلاش می‌کند و با بازگشت شبکه فوراً وصل می‌شود.
 const AUTO_MARKET_REFRESH_MS=60000;
-let autoMarketRefreshTimer=null,autoMarketRefreshBusy=false;
-let lastCryptoListRefreshAt=0;
+let autoMarketRefreshTimer=null,autoMarketRefreshBusy=false,autoMarketFailureCount=0;
+let lastCryptoListRefreshAt=0,lastAutoMarketSuccessAt=0;
 function scheduleAutoMarketRefresh(delay=AUTO_MARKET_REFRESH_MS){
  if(autoMarketRefreshTimer!==null)clearTimeout(autoMarketRefreshTimer);
  autoMarketRefreshTimer=setTimeout(async()=>{
-  if(document.visibilityState==='visible'&&!autoMarketRefreshBusy){
+  let nextDelay=AUTO_MARKET_REFRESH_MS;
+  if(document.visibilityState==='visible'&&navigator.onLine&&!autoMarketRefreshBusy&&market!=='iran'){
    autoMarketRefreshBusy=true;
    try{
     if(market==='crypto'&&Date.now()-lastCryptoListRefreshAt>=900000){await loadTopCryptoSymbols();lastCryptoListRefreshAt=Date.now();}
     await loadLiveMarket();
+    const statusText=$('status')?.textContent||'';
+    if(/اتصال داده برقرار شد|داده زنده Binance/.test(statusText)){
+     autoMarketFailureCount=0;lastAutoMarketSuccessAt=Date.now();
+    }else if(/ناموفق|ذخیره‌شده/.test(statusText)){
+     autoMarketFailureCount=Math.min(8,autoMarketFailureCount+1);
+     nextDelay=Math.min(300000,AUTO_MARKET_REFRESH_MS*Math.pow(2,Math.min(3,autoMarketFailureCount)));
+    }
+    const note=$('source');if(note&&lastAutoMarketSuccessAt)note.dataset.lastAutoSuccess=new Date(lastAutoMarketSuccessAt).toISOString();
+   }catch(e){
+    autoMarketFailureCount=Math.min(8,autoMarketFailureCount+1);
+    nextDelay=Math.min(300000,AUTO_MARKET_REFRESH_MS*Math.pow(2,Math.min(3,autoMarketFailureCount)));
    }finally{autoMarketRefreshBusy=false;}
-  }
-  scheduleAutoMarketRefresh();
+  }else if(!navigator.onLine)nextDelay=30000;
+  scheduleAutoMarketRefresh(nextDelay);
  },delay);
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='visible')scheduleAutoMarketRefresh(1200);
+});
+window.addEventListener('online',()=>{autoMarketFailureCount=0;scheduleAutoMarketRefresh(1000);});
+window.addEventListener('offline',()=>{
+ const status=$('status');if(status)status.textContent='● اینترنت قطع است؛ تلاش مجدد خودکار پس از اتصال';
 });
 scheduleAutoMarketRefresh(2500);
 </script></body></html>
