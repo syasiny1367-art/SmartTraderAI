@@ -1231,6 +1231,11 @@ $('runRegimeBT').onclick=runRegimeRobustness;
 
 function runBacktestHealthChecks(){
  const out=$('backtestHealthReport'),tests=[];
+ const syntheticRegime=trend=>Array.from({length:110},(_,i)=>{const c=100+trend*i+Math.sin(i*.7)*.15;return{o:c-.05,h:c+.3,l:c-.3,c,t:i*60000}});
+ add('تشخیص روند صعودی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(.8))==='روند صعودی','داده مصنوعی صعودی باید در رژیم صعودی قرار گیرد.');
+ add('تشخیص روند نزولی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(-.8))==='روند نزولی','داده مصنوعی نزولی باید در رژیم نزولی قرار گیرد.');
+ add('تشخیص بازار رنج',classifyMarketRegime(syntheticRegime(0))==='رنج','داده مصنوعی خنثی باید در رژیم رنج قرار گیرد.');
+
  const add=(name,ok,detail)=>tests.push({name,ok,detail});
  const valid=[{o:10,h:12,l:9,c:11,t:1000},{o:11,h:13,l:10,c:12,t:2000}];
  add('کندل‌های OHLC سالم',validateBacktestBars(valid,2).valid,'داده استاندارد باید پذیرفته شود.');
