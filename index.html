@@ -594,14 +594,19 @@ function drawRSI(a){
  ctx.restore();
 }
 
+function isRsiEntryCross(r,previousR,side){
+ if(!Number.isFinite(r)||!Number.isFinite(previousR))return false;
+ return side==='BUY'?r>=10&&r<=30&&previousR>30:side==='SELL'?r>=80&&r<=100&&previousR<80:false;
+}
 function sharedRsiEmaCore(hist){
  const c=hist.map(v=>v.c),r=RSI(c),previousR=RSI(c.slice(0,-1)),e20=EMA(c,20),e50=EMA(c,50),last=hist.at(-1);
- const trendDir=e20>e50?'صعودی':e20<e50?'نزولی':'خنثی';
- const priceConfirmed=trendDir==='صعودی'?last.c>e20:trendDir==='نزولی'?last.c<e20:false;
- const side=r>=10&&r<=30&&trendDir==='صعودی'&&priceConfirmed?'BUY':r>=80&&r<=100&&trendDir==='نزولی'&&priceConfirmed?'SELL':null;
- const nearBuy=r>30&&r<=40&&r<previousR&&trendDir==='صعودی';
- const nearSell=r>=70&&r<80&&r>previousR&&trendDir==='نزولی';
- return {r,previousR,e20,e50,trendDir,priceConfirmed,side,nearBuy,nearSell};
+ const ready=Number.isFinite(r)&&Number.isFinite(previousR)&&Number.isFinite(e20)&&Number.isFinite(e50)&&!!last;
+ const trendDir=!ready?'نامشخص':e20>e50?'صعودی':e20<e50?'نزولی':'خنثی';
+ const priceConfirmed=ready&&(trendDir==='صعودی'?last.c>e20:trendDir==='نزولی'?last.c<e20:false);
+ const side=ready&&isRsiEntryCross(r,previousR,'BUY')&&trendDir==='صعودی'&&priceConfirmed?'BUY':ready&&isRsiEntryCross(r,previousR,'SELL')&&trendDir==='نزولی'&&priceConfirmed?'SELL':null;
+ const nearBuy=ready&&r>30&&r<=40&&r<previousR&&trendDir==='صعودی';
+ const nearSell=ready&&r>=70&&r<80&&r>previousR&&trendDir==='نزولی';
+ return {ready,r,previousR,e20,e50,trendDir,priceConfirmed,side,nearBuy,nearSell};
 }
 function analyze(a){
  const core=sharedRsiEmaCore(a),c=a.map(v=>v.c),r=core.r,e20=core.e20,e50=core.e50,m=EMA(c,12)-EMA(c,26),atr=ATR(a,14),last=a.at(-1),prev=a.at(-2);
@@ -635,11 +640,11 @@ function analyze(a){
  let sig='بدون سیگنال',signalReason='',signalSide=null;
  const nearBuy=core.nearBuy,nearSell=core.nearSell;
  if(r>=10&&r<=30){
-  if(trendDir==='صعودی'&&priceConfirmed&&bullConfirmations>=1){sig='سیگنال BUY';signalSide='BUY'}
-  else signalReason='BUY در انتظار تأیید: '+(trendDir!=='صعودی'?'روند EMA هنوز صعودی نیست؛ ':'')+(!priceConfirmed?'قیمت بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
+  if(core.side==='BUY'&&bullConfirmations>=1){sig='سیگنال BUY';signalSide='BUY'}
+  else signalReason='BUY در انتظار تأیید: '+(!isRsiEntryCross(r,core.previousR,'BUY')?'ورود تازه RSI به محدوده ۱۰–۳۰ تأیید نشده؛ ':'')+(trendDir!=='صعودی'?'روند EMA هنوز صعودی نیست؛ ':'')+(!priceConfirmed?'قیمت بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
  }else if(r>=80&&r<=100){
-  if(trendDir==='نزولی'&&priceConfirmed&&bearConfirmations>=1){sig='سیگنال SELL';signalSide='SELL'}
-  else signalReason='SELL در انتظار تأیید: '+(trendDir!=='نزولی'?'روند EMA هنوز نزولی نیست؛ ':'')+(!priceConfirmed?'قیمت زیر EMA20 تثبیت نشده؛ ':'')+(bearConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
+  if(core.side==='SELL'&&bearConfirmations>=1){sig='سیگنال SELL';signalSide='SELL'}
+  else signalReason='SELL در انتظار تأیید: '+(!isRsiEntryCross(r,core.previousR,'SELL')?'ورود تازه RSI به محدوده ۸۰–۱۰۰ تأیید نشده؛ ':'')+(trendDir!=='نزولی'?'روند EMA هنوز نزولی نیست؛ ':'')+(!priceConfirmed?'قیمت زیر EMA20 تثبیت نشده؛ ':'')+(bearConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
  }else if(nearBuy){sig='نزدیک به ورود BUY';signalSide='NEAR_BUY';signalReason='RSI نزولی و در محدوده آماده‌باش خرید است؛ برای سیگنال قطعی باید به ۱۰–۳۰ برسد. '+(!priceConfirmed?'قیمت هنوز بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید ساختار/واگرایی/سوییپ/مومنتوم هنوز کافی نیست.':'تأیید اولیه بازار وجود دارد؛ منتظر ورود RSI به محدوده اصلی بمانید.')}
  else if(nearSell){sig='نزدیک به ورود SELL';signalSide='NEAR_SELL';signalReason='RSI صعودی و در محدوده آماده‌باش فروش است؛ برای سیگنال قطعی باید به ۸۰–۱۰۰ برسد. '+(!priceConfirmed?'قیمت هنوز زیر EMA20 تثبیت نشده؛ ':'')+(bearConfirmations<1?'تأیید ساختار/واگرایی/سوییپ/مومنتوم هنوز کافی نیست.':'تأیید اولیه بازار وجود دارد؛ منتظر ورود RSI به محدوده اصلی بمانید.')}
  else signalReason='RSI خارج از محدوده ورود است؛ BUY فقط ۱۰–۳۰ و SELL فقط ۸۰–۱۰۰. وضعیت نزدیک ورود فقط با هم‌جهتی روند و تأیید مومنتوم/ساختار نمایش داده می‌شود.';
@@ -1564,6 +1569,9 @@ $('runMonteCarlo').onclick=runMonteCarlo;
 function runBacktestHealthChecks(){
  const parityProbe=Array.from({length:90},(_,i)=>{const c=100+Math.sin(i*.31)*2+i*.015;return{o:c-.1,h:c+.5,l:c-.5,c,t:i*3600000}});
  add('یکسانی هسته RSI/EMA در تحلیل زنده و بک‌تست',sharedRsiEmaCore(parityProbe).side===strategyBacktestSignal(parityProbe,'RSI + EMA'),'قواعد پایه RSI و EMA باید در نمایش سیگنال و بک‌تست از یک تابع مشترک استفاده کنند.');
+ add('ورود BUY فقط هنگام ورود تازه RSI به محدوده',isRsiEntryCross(25,31,'BUY')&&!isRsiEntryCross(25,25,'BUY')&&!isRsiEntryCross(9,31,'BUY'),'RSI باید از بالای ۳۰ وارد محدوده ۱۰ تا ۳۰ شود.');
+ add('ورود SELL فقط هنگام ورود تازه RSI به محدوده',isRsiEntryCross(82,79,'SELL')&&!isRsiEntryCross(82,82,'SELL')&&!isRsiEntryCross(101,79,'SELL'),'RSI باید از زیر ۸۰ وارد محدوده ۸۰ تا ۱۰۰ شود.');
+ add('ایمنی هسته مشترک با تاریخچه ناکافی',sharedRsiEmaCore([]).side===null&&!sharedRsiEmaCore([]).ready,'بدون تاریخچه کافی نباید جهت یا سیگنال تولید شود.');
  const out=$('backtestHealthReport'),tests=[];
  const add=(name,ok,detail)=>tests.push({name,ok,detail});
  const csvProbe=parseHistoricalCsv('time;open;high;low;close\n1;"10";12;9;11\n2;11;13;10;12');
