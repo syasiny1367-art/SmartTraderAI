@@ -320,6 +320,7 @@ enableChartGestures('price',$('priceViewport'));enableChartGestures('rsi',$('rsi
 $('channelToolsToggle').addEventListener('change',e=>{$('channelToolsPanel').hidden=!e.target.checked;});
 $('backtestToolsToggle').addEventListener('change',e=>{const show=e.target.checked;$('backtestOptimizationTools').hidden=!show;$('backtestPanel').hidden=!show;e.target.setAttribute('aria-expanded',String(show));$('backtestToggleText').textContent=show?'مخفی‌کردن بسته کامل بک‌تست و ابزارهای بهینه‌سازی':'نمایش بسته کامل بک‌تست و ابزارهای بهینه‌سازی';$('backtestToggleState').textContent=show?'نمایش داده شده':'مخفی';});
 $('closeBacktestTools').addEventListener('click',()=>{$('backtestToolsToggle').checked=false;$('backtestToolsToggle').dispatchEvent(new Event('change'));$('backtestToolsToggle').focus();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('backtestToolsToggle').checked){$('backtestToolsToggle').checked=false;$('backtestToolsToggle').dispatchEvent(new Event('change'));$('backtestToolsToggle').focus();}});
 $('channelDraw').addEventListener('click',()=>{
  manualChannelMode=!manualChannelMode;manualChannelPoints=[];
  $('channelDraw').textContent=manualChannelMode?'⏹ پایان ترسیم':'✏️ ترسیم کانال دستی';
