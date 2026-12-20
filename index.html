@@ -1076,6 +1076,8 @@ function runOutOfSampleBacktests(){
 }
 $('runOOS').onclick=runOutOfSampleBacktests;
 
+function portfolioOpenRisk(positions,names){return names.reduce((sum,n)=>{const p=positions[n];return sum+(p?Math.max(0,Math.abs(p.entry-p.sl)*p.qty)+(p.feeRemaining??0):0)},0);}
+function portfolioHasConflictingSignals(candidates){return candidates.some(x=>x.side==='BUY')&&candidates.some(x=>x.side==='SELL');}
 function runPortfolioBacktest(){
  const report=$('portfolioBTReport');
  const dataCheck=validateBacktestBars(bars,120);
@@ -1086,9 +1088,9 @@ function runPortfolioBacktest(){
  const capPct=Math.max(.5,Math.min(10,Number($('btPortfolioRiskCap')?.value)||2));
  const names=['RSI + EMA','واگرایی RSI','سوییپ نقدینگی','BOS / CHoCH','مومنتوم MACD'];
  const positions={},lastEntries={},trades=[],equityCurve=[];
- let equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,realizedPartial=0;
+ let equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial;
  names.forEach(n=>{positions[n]=null;lastEntries[n]={side:null,index:-999};});
- const openRisk=()=>names.reduce((sum,n)=>{const p=positions[n];return sum+(p?Math.max(0,Math.abs(p.entry-p.sl)*p.qty)+(p.feeRemaining??0):0)},0);
+ const openRisk=()=>portfolioOpenRisk(positions,names);
  const unrealized=mark=>names.reduce((sum,n)=>{const p=positions[n];return sum+(p?((p.side==='BUY'?mark-p.entry:p.entry-mark)*p.qty-(p.feeRemaining??fee)):0)},0);
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  for(let i=60;i<bars.length;i++){
@@ -1100,7 +1102,7 @@ function runPortfolioBacktest(){
    const resolved=resolveBracketExit(p,b);
    if(!resolved||!resolved.reason.startsWith('حد ضرر')){
     const partial=takePartialAtOneR(p,b,fee);
-    if(partial){equity+=partial;realizedPartial+=partial;}
+    if(partial){equity+=partial;}
     advancePositionProtection(p,b,atr,fee);advanceSwingStop(p,hist,atr);
    }
    if(resolved){
@@ -1114,8 +1116,8 @@ function runPortfolioBacktest(){
   }
   if(i<bars.length-1&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(equity,dayStartEquity)){
    const candidates=names.filter(n=>!positions[n]).map(name=>({name,side:strategyBacktestSignal(hist,name)})).filter(x=>x.side&&!isStrategySignalCoolingDown(x.side,i,lastEntries[x.name].side,lastEntries[x.name].index));
-   const hasBuy=candidates.some(x=>x.side==='BUY'),hasSell=candidates.some(x=>x.side==='SELL');
-   if(candidates.length&&!(hasBuy&&hasSell)){
+   const hasBuy=candidates.some(x=>x.side==='BUY');
+   if(candidates.length&&!portfolioHasConflictingSignals(candidates)){
     const sameSide=candidates.filter(x=>x.side===(hasBuy?'BUY':'SELL'));
     const available=Math.max(0,equity*capPct/100-openRisk()),share=available/sameSide.length;
     for(const c of sameSide){
@@ -1142,7 +1144,7 @@ function runPortfolioBacktest(){
  const table=make('table','trade-table'),thead=make('thead'),hr=make('tr');
  ['استراتژی','معاملات','برد٪','خالص سود/زیان','سهم از سبد'].forEach(v=>{const th=make('th');th.textContent=v;hr.append(th)});thead.append(hr);table.append(thead);
  const body=make('tbody');
- names.forEach(n=>{const ts=trades.filter(t=>t.strategy===n),w=ts.filter(t=>t.pnl>0).length,pnl=ts.reduce((a,t)=>a+t.pnl,0),tr=make('tr');[n,ts.length,ts.length?(w/ts.length*100).toFixed(1)+'٪':'—',pnl.toFixed(2),trades.length?(pnl/(net||1)*100).toFixed(1)+'٪':'—'].forEach((v,i)=>{const td=make('td');td.textContent=v;if(i===3)td.className=pnl>=0?'profit':'loss';tr.append(td)});body.append(tr)});
+ names.forEach(n=>{const ts=trades.filter(t=>t.strategy===n),w=ts.filter(t=>t.pnl>0).length,pnl=ts.reduce((a,t)=>a+t.pnl,0),tr=make('tr');[n,ts.length,ts.length?(w/ts.length*100).toFixed(1)+'٪':'—',pnl.toFixed(2),pnl.toFixed(2)].forEach((v,i)=>{const td=make('td');td.textContent=v;if(i===3)td.className=pnl>=0?'profit':'loss';tr.append(td)});body.append(tr)});
  table.append(body);wrap.append(table);
  const fold=make('details','trade-fold'),sum=make('summary');sum.textContent='مشاهده تمام معاملات بسته و پوزیشن‌های باز ('+trades.length+' + '+openRows.length+' باز)';fold.append(sum);
  const tradeTable=make('table','trade-table'),thd=make('thead'),trh=make('tr');
@@ -1196,6 +1198,14 @@ function runBacktestHealthChecks(){
  const bothHit=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:100,h:112,l:94,c:105});
  add('اولویت حد ضرر در برخورد هم‌زمان',bothHit&&bothHit.exit===95&&bothHit.reason.includes('هر دو سطح'),'وقتی ترتیب برخورد درون کندل معلوم نیست، فرض محافظه‌کارانه حد ضرر اول است.');
  add('کنترل سیگنال تکراری هم‌جهت',isStrategySignalCoolingDown('BUY',11,'BUY',10)&&!isStrategySignalCoolingDown('SELL',11,'BUY',10)&&!isStrategySignalCoolingDown('BUY',12,'BUY',10),'ورود هم‌جهت در کندل بعدی محدود می‌شود؛ جهت مخالف و پس از فاصله بیشتر آزاد است.');
+ const riskProbe={a:{entry:100,sl:95,qty:2,feeRemaining:1},b:{entry:50,sl:54,qty:1,feeRemaining:1}};
+ add('محاسبه ریسک تجمیعی سبد',portfolioOpenRisk(riskProbe,['a','b'])===16,'ریسک باز برابر فاصله تا حد ضرر ضرب‌در حجم به‌علاوه هزینه باقی‌مانده است.');
+ add('خنثی‌سازی سیگنال‌های متضاد',portfolioHasConflictingSignals([{side:'BUY'},{side:'SELL'}])&&!portfolioHasConflictingSignals([{side:'BUY'},{side:'BUY'}]),'اگر خرید و فروش هم‌زمان برسند، ورود همان کندل حذف می‌شود.');
+ const dailyToggle=$('btDailyGuard'),dailyPct=$('btDailyLossPct'),oldDaily=dailyToggle?.checked,oldDailyPct=dailyPct?.value;
+ if(dailyToggle)dailyToggle.checked=true;if(dailyPct)dailyPct.value='3';
+ add('آستانه زیان روزانه ۳٪',dailyLossLimitHit(970,1000)&&!dailyLossLimitHit(971,1000),'ورود جدید در افت تحقق‌یافته ۳٪ متوقف می‌شود و یک صدم بالاتر از آستانه مجاز می‌ماند.');
+ if(dailyToggle)dailyToggle.checked=oldDaily;if(dailyPct)dailyPct.value=oldDailyPct??'3';
+
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
  out.innerHTML='<b>نتیجه آزمون سلامت: '+tests.filter(t=>t.ok).length+'/'+tests.length+' موفق</b>'+rows;
  out.style.color=tests.every(t=>t.ok)?'var(--good)':'var(--bad)';
