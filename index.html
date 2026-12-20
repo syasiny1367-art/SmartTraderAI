@@ -976,9 +976,9 @@ function runBacktest(){
  const settingsCheck=validateBacktestSettings(mode,sl,tp,atrMult,rr,fee,initial,riskPct);if(!settingsCheck.valid){$('btReport').textContent=settingsCheck.errors.join(' ');return}
  const riskCheck=validateRiskControls();if(!riskCheck.valid){$('btReport').textContent=riskCheck.errors.join(' ');return}
  let trades=[],position=null,equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,maxLossStreak=0;
- let previousRSI=null,armedBuy=true,armedSell=true,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
+ let previousRSI=null,armedBuy=true,armedSell=true,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0,dailyGuardTriggered=false;
  for(let i=60;i<bars.length;i++){
-  const b=bars[i],dk=backtestDayKey(b.t);if(dk!==dailyKey){dailyKey=dk;const openingFloat=position?((position.side==='BUY'?b.o-position.entry:position.entry-b.o)*position.qty-(position.feeRemaining??fee)):0;dayStartEquity=equity+openingFloat;}
+  const b=bars[i],dk=backtestDayKey(b.t);if(dk!==dailyKey){dailyKey=dk;const openingFloat=position?((position.side==='BUY'?b.o-position.entry:position.entry-b.o)*position.qty-(position.feeRemaining??fee)):0;dayStartEquity=equity+openingFloat;dailyGuardTriggered=false;}
   const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14);
   if(position){
    let resolved=resolveBracketExit(position,b);if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);advanceSwingStop(position,hist,atrNow);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
@@ -992,9 +992,10 @@ function runBacktest(){
     position=null;
    }
   }
+  if(dailyLossLimitHit(adversePositionEquity(equity,position,b),dayStartEquity))dailyGuardTriggered=true;
   if(r!==null&&previousRSI!==null){
    if(r>30)armedBuy=true;if(r<80)armedSell=true;
-   if(!position&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(adversePositionEquity(equity,position,b),dayStartEquity)){
+   if(!position&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyGuardTriggered){
     let side=null;
     if(armedBuy&&previousRSI>30&&r>=10&&r<=30&&e20>e50&&b.c>e20)side='BUY';
     if(armedSell&&previousRSI<80&&r>=80&&r<=100&&e20<e50&&b.c<e20)side='SELL';
@@ -1297,7 +1298,7 @@ function runPortfolioBacktest(){
  const adverseUnrealized=bar=>names.reduce((sum,n)=>{const p=positions[n];if(!p)return sum;const adverse=p.side==='BUY'?bar.l:bar.h;return sum+((p.side==='BUY'?adverse-p.entry:p.entry-adverse)*p.qty-(p.feeRemaining??fee));},0);
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  for(let i=60;i<bars.length;i++){
-  const b=bars[i],dk=new Date(b.t).toISOString().slice(0,10);
+  const b=bars[i],dk=backtestDayKey(b.t);
   if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity+unrealized(b.o);}
   const hist=bars.slice(0,i+1),atr=ATR(hist,14);
   for(const name of names){
