@@ -763,8 +763,10 @@ async function loadTopCryptoSymbols(){
   sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
   $('priceNote').textContent='فهرست ۵۰ رمزارز برتر بر اساس حجم معاملات ۲۴ ساعته USDT به‌روزرسانی شد.';
  }catch(e){
-  if(!sel.options.length)sel.replaceChildren(...C.crypto.s.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
-  $('priceNote').textContent='دریافت فهرست پویا ناموفق بود؛ فهرست پیش‌فرض نمایش داده می‌شود. '+e.message;
+  const fallback=['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','USDCUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
+  sel.replaceChildren(...fallback.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
+  sel.value=fallback.includes(previous)?previous:'BTCUSDT';
+  $('priceNote').textContent='فهرست پویا در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
  }
 }
 async function loadLiveMarket(){
