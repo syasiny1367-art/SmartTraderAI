@@ -765,10 +765,13 @@ $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.tar
 function saveCryptoBarsCache(symbol,interval,bars){
  try{localStorage.setItem('smartTraderAI.bars.'+symbol+'.'+interval,JSON.stringify({savedAt:Date.now(),bars:bars.slice(-500)}))}catch(e){}
 }
+function isValidCryptoCacheTimestamp(savedAt,now=Date.now()){
+ return Number.isFinite(savedAt)&&savedAt>0&&savedAt<=now+60000;
+}
 function readCryptoBarsCache(symbol,interval){
  try{
   const item=JSON.parse(localStorage.getItem('smartTraderAI.bars.'+symbol+'.'+interval)||'null');
-  if(!item||!Array.isArray(item.bars)||!Number.isFinite(item.savedAt))return null;
+  if(!item||!Array.isArray(item.bars)||!isValidCryptoCacheTimestamp(item.savedAt))return null;
   const checked=validateBacktestBars(item.bars,55);
   if(!checked.valid)return null;
   return item;
@@ -1469,6 +1472,7 @@ function runBacktestHealthChecks(){
  add('حذف کندل ناتمام Binance',closedSample.length===1&&closedSample[0].t===1000,'فقط کندل‌هایی که زمان بسته‌شدنشان گذشته است وارد تحلیل می‌شوند.');
  const cachedBarsSample=[{o:10,h:12,l:9,c:11,v:5,t:1000},{o:11,h:13,l:10,c:12,v:6,t:2000}];
  add('اعتبارسنجی کندل‌های ذخیره‌شده',validateBacktestBars(cachedBarsSample,2).valid,'داده ذخیره‌شده فقط در صورت سلامت OHLC و ترتیب زمانی قابل بازیابی است.');
+ add('رد زمان ذخیره‌سازی آینده یا نامعتبر',!isValidCryptoCacheTimestamp(0,100000)&&!isValidCryptoCacheTimestamp(100001,100000)&&isValidCryptoCacheTimestamp(99999,100000),'مهر زمانی خراب یا آینده نباید به‌عنوان داده ذخیره‌شده معتبر پذیرفته شود.');
  add('نمایش سن داده آفلاین',describeCryptoCacheAge(1000,61000)==='1 دقیقه'&&describeCryptoCacheAge(1000,3601000)==='1 ساعت و 0 دقیقه','زمان سپری‌شده از آخرین دریافت باید در هشدار آفلاین خوانا نمایش داده شود.');
  add('رد کندل ذخیره‌شده با زمان تکراری',!validateBacktestBars([...cachedBarsSample,{o:12,h:14,l:11,c:13,v:4,t:2000}],2).valid,'داده تکراری نباید از حافظه بازیابی شود.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
