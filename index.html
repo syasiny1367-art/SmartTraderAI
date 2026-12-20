@@ -681,6 +681,15 @@ function validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct){
  if(!(riskPct>0&&riskPct<=10))errors.push('ریسک هر معامله باید بیشتر از صفر و حداکثر ۱۰٪ باشد.');
  return{valid:errors.length===0,errors};
 }
+function validateRiskControls(){
+ const errors=[];
+ const daily=Number($('btDailyLossPct')?.value),streak=Number($('btMaxLossStreak')?.value),cooldown=Number($('btLossCooldown')?.value),partial=Number($('btPartialPct')?.value);
+ if($('btDailyGuard')?.checked&&!(Number.isFinite(daily)&&daily>=.5&&daily<=20))errors.push('حد زیان روزانه باید بین ۰٫۵ تا ۲۰ درصد باشد.');
+ if($('btLossGuard')?.checked&&!(Number.isInteger(streak)&&streak>=1&&streak<=10))errors.push('حد باخت متوالی باید عدد صحیح بین ۱ تا ۱۰ باشد.');
+ if($('btLossGuard')?.checked&&!(Number.isInteger(cooldown)&&cooldown>=1&&cooldown<=200))errors.push('وقفه پس از باخت باید عدد صحیح بین ۱ تا ۲۰۰ کندل باشد.');
+ if($('btPartialEnabled')?.checked&&!(Number.isFinite(partial)&&partial>=10&&partial<=90))errors.push('درصد خروج پله‌ای باید بین ۱۰ تا ۹۰ باشد.');
+ return{valid:errors.length===0,errors};
+}
 function describeExitReason(reason,pnl,partialPnl=0){
  if(!String(reason||'').startsWith('حد ضرر'))return reason||'نامشخص';
  if(pnl>0)return 'حد ضرر متحرک/سربه‌سر · خروج نهایی سودده'+(partialPnl>0?' · همراه خروج پله‌ای':'');
@@ -958,6 +967,7 @@ function runBacktest(){
  if(!bars||bars.length<100){$('btReport').textContent='داده کافی نیست؛ حداقل ۱۰۰ کندل بارگذاری یا دریافت کن.';return}
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),atrMult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
  const settingsCheck=validateBacktestSettings(mode,sl,tp,atrMult,rr,fee,initial,riskPct);if(!settingsCheck.valid){$('btReport').textContent=settingsCheck.errors.join(' ');return}
+ const riskCheck=validateRiskControls();if(!riskCheck.valid){$('btReport').textContent=riskCheck.errors.join(' ');return}
  let trades=[],position=null,equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,maxLossStreak=0;
  let previousRSI=null,armedBuy=true,armedSell=true,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
  for(let i=60;i<bars.length;i++){
@@ -1165,6 +1175,7 @@ function runOutOfSampleBacktests(){
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),mult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
  const settingsCheck=validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct);
  if(!settingsCheck.valid){report.textContent=settingsCheck.errors.join(' ');return}
+ const riskCheck=validateRiskControls();if(!riskCheck.valid){report.textContent=riskCheck.errors.join(' ');return}
  const names=['RSI + EMA','واگرایی RSI','سوییپ نقدینگی','BOS / CHoCH','مومنتوم MACD'];
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  const segmentStart=[split,split+Math.floor(testBars/3),split+Math.floor(testBars*2/3)];
