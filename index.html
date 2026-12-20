@@ -790,6 +790,11 @@ function describeCryptoCacheAge(savedAt,now=Date.now()){
  const hours=Math.floor(minutes/60);if(hours<24)return hours+' ساعت و '+(minutes%60)+' دقیقه';
  const days=Math.floor(hours/24);return days+' روز و '+(hours%24)+' ساعت';
 }
+function isCryptoBarFresh(bar,interval,now=Date.now()){
+ const duration=interval==='1h'?3600000:interval==='1d'?86400000:0;
+ if(!bar||!duration||!Number.isFinite(bar.t)||bar.t<=0)return false;
+ return now-bar.t<=duration*2.5&&bar.t<=now;
+}
 function parseClosedBinanceKlines(rows,now=Date.now()){
  if(!Array.isArray(rows)||!rows.every(k=>Array.isArray(k)&&k.length>=7))throw Error('ساختار پاسخ کندل‌های Binance معتبر نیست');
  const parsed=rows.filter(k=>Number.isFinite(+k[6])&&+k[6]<now).map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>
@@ -895,6 +900,7 @@ async function loadLiveMarket(){
    const a=parseClosedBinanceKlines(rows);
    if(a.length<55) throw Error('کندل بسته‌شده کافی نیست؛ '+a.length+' کندل معتبر دریافت شد.');
    const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
+   if(!isCryptoBarFresh(a[a.length-1],interval))throw Error('آخرین کندل دریافتی برای این بازه قدیمی است؛ از داده کهنه سیگنال ساخته نشد.');
    show(a); saveCryptoBarsCache(symbol,interval,a); const lastClosed=new Date(a[a.length-1].t).toLocaleString('fa-IR'); $('priceNote').textContent='داده زنده Binance · '+a.length+' کندل بسته‌شده · آخرین کندل: '+lastClosed+' · کندل ناتمام در تحلیل وارد نمی‌شود.';
    $('source').textContent='منبع داده: Binance public market-data API. داده فقط برای تحلیل است و سفارش واقعی ثبت نمی‌کند.';
   }catch(e){if(requestId!==marketRequestId)return;const cached=readCryptoBarsCache(symbol,interval);if(cached){show(cached.bars);const stamp=new Date(cached.savedAt).toLocaleString('fa-IR');$('status').textContent='● داده ذخیره‌شده؛ اتصال زنده برقرار نیست';$('priceNote').textContent='هشدار: این داده زنده نیست. آخرین دریافت موفق: '+stamp+' · فاصله از دریافت: '+describeCryptoCacheAge(cached.savedAt)+' · فقط برای مشاهده؛ پیش از هر تصمیم معاملاتی اتصال زنده را بررسی کن. خطای شبکه: '+e.message;$('source').textContent='منبع: حافظه محلی همین گوشی؛ قیمت‌ها ممکن است قدیمی باشند و سیگنال قابل اتکا برای معامله زنده نیست.';}else{$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}}
@@ -1512,6 +1518,7 @@ function runBacktestHealthChecks(){
  add('رد کندل ذخیره‌شده با زمان تکراری',!validateBacktestBars([...cachedBarsSample,{o:12,h:14,l:11,c:13,v:4,t:2000}],2).valid,'داده تکراری نباید از حافظه بازیابی شود.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
  add('رد پاسخ ناقص کندل Binance',malformedKlinesRejected,'پاسخ ناقص API نباید وارد تحلیل شود.');
+ add('تشخیص تازگی کندل رمزارز',isCryptoBarFresh({t:1000000},'1h',1000000+3600000)&&!isCryptoBarFresh({t:1000000},'1h',1000000+9000000)&&!isCryptoBarFresh({t:2000000},'1h',1000000),'کندل تازه پذیرفته، داده بیش از ۲٫۵ بازه و timestamp آینده رد می‌شود.');
  add('اعتبارسنجی OHLC و ترتیب زمانی Binance',(()=>{const q=parseClosedBinanceKlines([[200,10,12,9,11,4,90],[100,10,9,8,9,3,80],[300,10,8,9,9,2,95],[400,10,12,9,11,1,99],[400,10,12,9,11,1,99]],100);return q.length===2&&q[0].t===100&&q[1].t===200})(),'کندل با OHLC نامعتبر حذف، داده‌ها مرتب و timestamp تکراری یکتا می‌شود.');
  const mockExchange={symbols:Array.from({length:55},(_,i)=>({symbol:'COIN'+i+'USDT',status:'TRADING',quoteAsset:'USDT',isSpotTradingAllowed:true})).concat([{symbol:'DEADUSDT',status:'BREAK',quoteAsset:'USDT',isSpotTradingAllowed:true},{symbol:'COINXUPUSDT',status:'TRADING',quoteAsset:'USDT',isSpotTradingAllowed:true}])};
  const mockTickers=mockExchange.symbols.map((x,i)=>({symbol:x.symbol,quoteVolume:String(1000-i)}));
