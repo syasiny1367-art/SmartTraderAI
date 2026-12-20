@@ -787,6 +787,19 @@ function buildTopCryptoSymbols(rows,exchange){
  if(unique.length<50)throw Error('تعداد نمادهای معتبر کمتر از ۵۰ است');
  return unique;
 }
+function sanitizeCachedTopCryptoSymbols(list){
+ if(!Array.isArray(list))return null;
+ const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
+ const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
+ const clean=[...new Set(list.filter(x=>typeof x==='string'&&/^[A-Z0-9]+USDT$/.test(x)&&!excluded.test(x)&&!stable.has(x)))];
+ return clean.length===50?clean:null;
+}
+function readCachedTopCryptoSymbols(){
+ try{return sanitizeCachedTopCryptoSymbols(JSON.parse(localStorage.getItem('smartTraderAI.topCrypto.v1')||'null'))}catch(e){return null}
+}
+function saveCachedTopCryptoSymbols(list){
+ try{localStorage.setItem('smartTraderAI.topCrypto.v1',JSON.stringify(list))}catch(e){}
+}
 let cryptoListRequestId=0;
 async function loadTopCryptoSymbols(){
  const requestId=++cryptoListRequestId;
@@ -797,15 +810,18 @@ async function loadTopCryptoSymbols(){
   if(!Array.isArray(rows)||!exchange||!Array.isArray(exchange.symbols))throw Error('پاسخ اطلاعات بازار Binance ناقص است');
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
   const top=buildTopCryptoSymbols(rows,exchange);
+  saveCachedTopCryptoSymbols(top);
   sel.replaceChildren(...top.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
   $('priceNote').textContent='فهرست ۵۰ رمزارز برتر بر اساس حجم معاملات ۲۴ ساعته USDT به‌روزرسانی شد.';
  }catch(e){
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
-  const fallback=['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','ZILUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
+  const cached=readCachedTopCryptoSymbols();
+  const fallback=cached||['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','ZILUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
+  const usingCache=!!cached;
   sel.replaceChildren(...fallback.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=fallback.includes(previous)?previous:'BTCUSDT';
-  $('priceNote').textContent='فهرست پویا در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
+  $('priceNote').textContent=usingCache?'اتصال فهرست پویا ناموفق بود؛ آخرین فهرست ذخیره‌شده ۵۰ نماد نمایش داده شد. '+e.message:'فهرست پویا و حافظه ذخیره‌شده در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
  }
 }
 let marketRequestId=0;
@@ -1440,6 +1456,10 @@ function runBacktestHealthChecks(){
  add('فهرست ۵۰ رمزارز فقط از بازار اسپات فعال',topMock.length===50&&topMock.every(x=>mockExchange.symbols.some(y=>y.symbol===x&&y.status==='TRADING'&&y.quoteAsset==='USDT'))&&!topMock.includes('DEADUSDT')&&!topMock.includes('COINXUPUSDT'),'نماد غیرفعال و توکن اهرمی نباید وارد فهرست شوند.');
  let shortTopRejected=false;try{buildTopCryptoSymbols(mockTickers.slice(0,20),mockExchange)}catch(e){shortTopRejected=true}
  add('رد فهرست کمتر از ۵۰ نماد',shortTopRejected,'در صورت ناقص بودن داده پویا، فهرست ناقص به‌عنوان ۵۰ نماد معرفی نمی‌شود.');
+ const cachedMock=Array.from({length:50},(_,i)=>'ASSET'+i+'USDT');
+ const sanitizedCache=sanitizeCachedTopCryptoSymbols(cachedMock);
+ add('اعتبارسنجی فهرست ذخیره‌شده آفلاین',!!sanitizedCache&&sanitizedCache.length===50,'فهرست ذخیره‌شده فقط با ۵۰ نماد یکتا و قالب معتبر پذیرفته می‌شود.');
+ add('رد حافظه نمادهای تکراری یا اهرمی',sanitizeCachedTopCryptoSymbols([...cachedMock.slice(0,49),'ASSET0USDT','BTCUPUSDT'])===null,'فهرست تکراری یا دارای توکن اهرمی نباید به‌عنوان حافظه معتبر پذیرفته شود.');
  const valid=[{o:10,h:12,l:9,c:11,t:1000},{o:11,h:13,l:10,c:12,t:2000}];
  add('کندل‌های OHLC سالم',validateBacktestBars(valid,2).valid,'داده استاندارد باید پذیرفته شود.');
  const reversed=[...valid,{o:12,h:14,l:11,c:13,t:1500}];
