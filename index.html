@@ -789,6 +789,7 @@ async function loadLiveMarket(){
    const res=await fetch(url); if(!res.ok) throw Error('Binance HTTP '+res.status);
    const rows=await res.json();if(requestId!==marketRequestId||requestedMarket!==market||symbol!==$('symbol').value||interval!==tf)return; const a=rows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));
    if(a.length<55) throw Error('تعداد کندل کافی نیست');
+   const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
    show(a); $('priceNote').textContent='داده Binance · '+a.length+' کندل · آخرین کندل ممکن است هنوز در حال تشکیل باشد.';
    $('source').textContent='منبع داده: Binance public market-data API. داده فقط برای تحلیل است و سفارش واقعی ثبت نمی‌کند.';
   }catch(e){if(requestId!==marketRequestId)return;$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}
@@ -803,6 +804,7 @@ async function loadLiveMarket(){
   if(!Array.isArray(data.bars)) throw Error('ساختار پاسخ کندل معتبر نیست');
   const a=data.bars.filter(b=>!b.isOpen).map(b=>({o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+(b.tickVolume??b.volume??0),t:Date.parse(b.openTime)})).filter(b=>[b.o,b.h,b.l,b.c].every(Number.isFinite)).reverse();
   if(a.length<55) throw Error('کندل بسته‌شده کافی دریافت نشد: '+a.length);
+  const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
   show(a);
   $('priceNote').textContent='منبع Biquote · '+symbol+' · '+interval+' · '+a.length+' کندل بسته‌شده · زمان UTC';
   $('source').textContent='داده زنده از فید MetaTrader 5 از طریق Biquote؛ قیمت‌ها مظنه CFD/کارگزار هستند، نه قیمت رسمی بورس. کندل باز برای جلوگیری از سیگنال ناپایدار حذف شده است.';
