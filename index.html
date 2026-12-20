@@ -777,6 +777,16 @@ async function fetchBinanceJson(path,timeoutMs=12000){
  }
  throw Error('تمام مسیرهای عمومی Binance ناموفق بودند؛ '+lastError);
 }
+function buildTopCryptoSymbols(rows,exchange){
+ if(!Array.isArray(rows)||!exchange||!Array.isArray(exchange.symbols))throw Error('اطلاعات بازار برای ساخت فهرست معتبر نیست');
+ const tradable=new Set(exchange.symbols.filter(x=>x&&x.status==='TRADING'&&x.quoteAsset==='USDT'&&x.isSpotTradingAllowed!==false).map(x=>x.symbol));
+ const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
+ const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
+ const ranked=rows.filter(x=>x&&typeof x.symbol==='string'&&tradable.has(x.symbol)&&/^[A-Z0-9]+USDT$/.test(x.symbol)&&!excluded.test(x.symbol)&&!stable.has(x.symbol)&&Number.isFinite(+x.quoteVolume)&&+x.quoteVolume>0).sort((a,b)=>+b.quoteVolume- +a.quoteVolume);
+ const unique=[...new Set(ranked.map(x=>x.symbol))].slice(0,50);
+ if(unique.length<50)throw Error('تعداد نمادهای معتبر کمتر از ۵۰ است');
+ return unique;
+}
 let cryptoListRequestId=0;
 async function loadTopCryptoSymbols(){
  const requestId=++cryptoListRequestId;
@@ -786,11 +796,7 @@ async function loadTopCryptoSymbols(){
   const [rows,exchange]=await Promise.all([fetchBinanceJson('/api/v3/ticker/24hr'),fetchBinanceJson('/api/v3/exchangeInfo')]);
   if(!Array.isArray(rows)||!exchange||!Array.isArray(exchange.symbols))throw Error('پاسخ اطلاعات بازار Binance ناقص است');
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
-  const tradable=new Set(exchange.symbols.filter(x=>x.status==='TRADING'&&x.quoteAsset==='USDT'&&x.isSpotTradingAllowed!==false).map(x=>x.symbol));
-  const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
-  const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
-  const top=rows.filter(x=>tradable.has(x.symbol)&&/^[A-Z0-9]+USDT$/.test(x.symbol)&&!excluded.test(x.symbol)&&!stable.has(x.symbol)&&Number.isFinite(+x.quoteVolume)&&+x.quoteVolume>0).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,50).map(x=>x.symbol);
-  if(top.length<50)throw Error('تعداد نمادهای معتبر کمتر از ۵۰ است');
+  const top=buildTopCryptoSymbols(rows,exchange);
   sel.replaceChildren(...top.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
   $('priceNote').textContent='فهرست ۵۰ رمزارز برتر بر اساس حجم معاملات ۲۴ ساعته USDT به‌روزرسانی شد.';
@@ -1428,6 +1434,12 @@ function runBacktestHealthChecks(){
  add('حذف کندل ناتمام Binance',closedSample.length===1&&closedSample[0].t===1000,'فقط کندل‌هایی که زمان بسته‌شدنشان گذشته است وارد تحلیل می‌شوند.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
  add('رد پاسخ ناقص کندل Binance',malformedKlinesRejected,'پاسخ ناقص API نباید وارد تحلیل شود.');
+ const mockExchange={symbols:Array.from({length:55},(_,i)=>({symbol:'COIN'+i+'USDT',status:'TRADING',quoteAsset:'USDT',isSpotTradingAllowed:true})).concat([{symbol:'DEADUSDT',status:'BREAK',quoteAsset:'USDT',isSpotTradingAllowed:true},{symbol:'COINXUPUSDT',status:'TRADING',quoteAsset:'USDT',isSpotTradingAllowed:true}])};
+ const mockTickers=mockExchange.symbols.map((x,i)=>({symbol:x.symbol,quoteVolume:String(1000-i)}));
+ const topMock=buildTopCryptoSymbols(mockTickers,mockExchange);
+ add('فهرست ۵۰ رمزارز فقط از بازار اسپات فعال',topMock.length===50&&topMock.every(x=>mockExchange.symbols.some(y=>y.symbol===x&&y.status==='TRADING'&&y.quoteAsset==='USDT'))&&!topMock.includes('DEADUSDT')&&!topMock.includes('COINXUPUSDT'),'نماد غیرفعال و توکن اهرمی نباید وارد فهرست شوند.');
+ let shortTopRejected=false;try{buildTopCryptoSymbols(mockTickers.slice(0,20),mockExchange)}catch(e){shortTopRejected=true}
+ add('رد فهرست کمتر از ۵۰ نماد',shortTopRejected,'در صورت ناقص بودن داده پویا، فهرست ناقص به‌عنوان ۵۰ نماد معرفی نمی‌شود.');
  const valid=[{o:10,h:12,l:9,c:11,t:1000},{o:11,h:13,l:10,c:12,t:2000}];
  add('کندل‌های OHLC سالم',validateBacktestBars(valid,2).valid,'داده استاندارد باید پذیرفته شود.');
  const reversed=[...valid,{o:12,h:14,l:11,c:13,t:1500}];
