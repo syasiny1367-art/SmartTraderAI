@@ -957,6 +957,7 @@ async function loadTopCryptoSymbols(){
   sel.replaceChildren(...top.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
   $('priceNote').textContent='فهرست ۵۰ رمزارز برتر بر اساس حجم معاملات ۲۴ ساعته USDT به‌روزرسانی شد.';
+  return true;
  }catch(e){
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
   const cached=readCachedTopCryptoSymbols();
@@ -966,6 +967,7 @@ async function loadTopCryptoSymbols(){
   sel.value=fallback.includes(previous)?previous:'BTCUSDT';
   const cacheAge=cached?.savedAt?' · سن فهرست: '+describeCryptoCacheAge(cached.savedAt):'';
   $('priceNote').textContent=usingCache?'اتصال فهرست پویا ناموفق بود؛ آخرین فهرست ذخیره‌شده ۵۰ نماد نمایش داده شد.'+cacheAge+' '+e.message:'فهرست پویا و حافظه ذخیره‌شده در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
+  return false;
  }
 }
 let marketRequestId=0;
@@ -1617,13 +1619,13 @@ function runMonteCarlo(){
 $('runMonteCarlo').onclick=runMonteCarlo;
 
 function runBacktestHealthChecks(){
+ const out=$('backtestHealthReport'),tests=[];
+ const add=(name,ok,detail)=>tests.push({name,ok,detail});
  const parityProbe=Array.from({length:90},(_,i)=>{const c=100+Math.sin(i*.31)*2+i*.015;return{o:c-.1,h:c+.5,l:c-.5,c,t:i*3600000}});
  add('یکسانی هسته RSI/EMA در تحلیل زنده و بک‌تست',sharedRsiEmaCore(parityProbe).side===strategyBacktestSignal(parityProbe,'RSI + EMA'),'قواعد پایه RSI و EMA باید در نمایش سیگنال و بک‌تست از یک تابع مشترک استفاده کنند.');
  add('ورود BUY فقط هنگام ورود تازه RSI به محدوده',isRsiEntryCross(25,31,'BUY')&&!isRsiEntryCross(25,25,'BUY')&&!isRsiEntryCross(9,31,'BUY'),'RSI باید از بالای ۳۰ وارد محدوده ۱۰ تا ۳۰ شود.');
  add('ورود SELL فقط هنگام ورود تازه RSI به محدوده',isRsiEntryCross(82,79,'SELL')&&!isRsiEntryCross(82,82,'SELL')&&!isRsiEntryCross(101,79,'SELL'),'RSI باید از زیر ۸۰ وارد محدوده ۸۰ تا ۱۰۰ شود.');
  add('ایمنی هسته مشترک با تاریخچه ناکافی',sharedRsiEmaCore([]).side===null&&!sharedRsiEmaCore([]).ready,'بدون تاریخچه کافی نباید جهت یا سیگنال تولید شود.');
- const out=$('backtestHealthReport'),tests=[];
- const add=(name,ok,detail)=>tests.push({name,ok,detail});
  const csvProbe=parseHistoricalCsv('time;open;high;low;close\n1;"10";12;9;11\n2;11;13;10;12');
  add('CSV با جداکننده نقطه‌ویرگول و مقدار نقل‌قول‌شده',csvProbe.length===2&&csvProbe[0].open==='10'&&csvProbe[1].close==='12','ستون‌ها و مقادیر نقل‌قول‌شده باید درست خوانده شوند.');
  const mcA=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345),mcB=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345);
@@ -1780,7 +1782,7 @@ function scheduleAutoMarketRefresh(delay=AUTO_MARKET_REFRESH_MS){
   if(document.visibilityState==='visible'&&navigator.onLine&&!autoMarketRefreshBusy&&market!=='iran'){
    autoMarketRefreshBusy=true;
    try{
-    if(market==='crypto'&&Date.now()-lastCryptoListRefreshAt>=900000){await loadTopCryptoSymbols();lastCryptoListRefreshAt=Date.now();}
+    if(market==='crypto'&&Date.now()-lastCryptoListRefreshAt>=900000){if(await loadTopCryptoSymbols())lastCryptoListRefreshAt=Date.now();}
     await loadLiveMarket();
     const statusText=$('status')?.textContent||'';
     if(/اتصال داده برقرار شد|داده زنده Binance/.test(statusText)){
