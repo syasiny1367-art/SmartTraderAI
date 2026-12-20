@@ -803,7 +803,7 @@ function runBacktest(){
     const remainingNet=gross-(position.feeRemaining??fee),net=remainingNet+(position.partialPnl||0),rMultiple=net/position.riskCash;
     equity+=remainingNet;peak=Math.max(peak,equity);
     const dd=peak-equity;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
-    trades.push({side:position.side,entry:position.entry,exit,entryIndex:position.entryIndex,exitIndex:i,pnl:net,r:rMultiple,reason});
+    trades.push({side:position.side,entry:position.entry,exit,entryIndex:position.entryIndex,exitIndex:i,pnl:net,r:rMultiple,reason,partialPnl:position.partialPnl||0,partialExitPrice:position.partialExitPrice??null});
     if(net<0){lossStreak++;maxLossStreak=Math.max(maxLossStreak,lossStreak);const limit=Math.max(1,Math.min(10,Number($('btMaxLossStreak')?.value)||3));if($('btLossGuard')?.checked&&lossStreak>=limit){lossPauseUntil=i+Math.max(1,Math.min(200,Number($('btLossCooldown')?.value)||10));guardPauses++;lossStreak=0;}}else lossStreak=0;
     position=null;
    }
@@ -837,7 +837,7 @@ function runBacktest(){
  const wins=trades.filter(t=>t.pnl>0),losses=trades.filter(t=>t.pnl<0),grossWin=wins.reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),wr=trades.length?100*wins.length/trades.length:0,pf=grossLoss?grossWin/grossLoss:(grossWin>0?'∞':'—'),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
  $('btCount').textContent=trades.length;$('btWin').textContent=trades.length?wr.toFixed(1)+'٪':'—';$('btNet').textContent=trades.length?net.toFixed(2):'—';$('btDD').textContent=trades.length?maxDD.toFixed(2)+' ('+maxDDPct.toFixed(2)+'٪)':'—';
  $('btPF').textContent=String(pf)==='∞'?'∞':typeof pf==='number'?pf.toFixed(2):'—';$('btAvgR').textContent=trades.length?avgR.toFixed(2)+'R':'—';$('btFinal').textContent=equity.toFixed(2);$('btStreak').textContent=maxLossStreak;
- const recent=trades.slice(-8).reverse().map((t,i)=>(i+1)+') '+t.side+' · ورود '+t.entry+' · خروج '+t.exit+' · '+t.pnl.toFixed(2)+' · '+t.r.toFixed(2)+'R · '+t.reason).join(' | ');
+ const recent=trades.slice(-8).reverse().map((t,i)=>(i+1)+') '+t.side+' · ورود '+t.entry+' · خروج '+t.exit+' · '+t.pnl.toFixed(2)+' · '+t.r.toFixed(2)+'R · '+describeExitReason(t.reason,t.pnl,t.partialPnl||0)+(t.partialPnl>0?' · خروج پله‌ای '+t.partialPnl.toFixed(2)+' در '+t.partialExitPrice:'')).join(' | ');
  $('btReport').textContent=trades.length?'روش مدیریت معامله: '+(mode==='atr'?'ATR(14) × '+atrMult+' برای SL و نسبت R:R برابر '+rr:'فاصله ثابت SL/TP')+' · ریسک هر معامله: '+riskPct+'٪ از موجودی لحظه‌ای · اندازه موقعیت بر اساس فاصله حد ضرر محاسبه شده است. برد: '+wins.length+' · باخت: '+losses.length+' · Profit Factor = سود ناخالص تقسیم بر زیان ناخالص. هزینه ثابت رفت‌وبرگشت هر معامله: '+fee+' واحد حساب. حجم محاسباتی، واحد دارایی است و به لات بروکر تبدیل نمی‌شود. '+(recent?'آخرین معاملات: '+recent:'')+'؛ توقف محافظتی پس از '+($('btMaxLossStreak')?.value||3)+' باخت متوالی، به مدت '+($('btLossCooldown')?.value||10)+' کندل: '+guardPauses+' بار فعال شد. سود/زیان تحقق‌یافته شامل خروج‌های بسته و خروج پله‌ای است؛ سود/زیان شناور و ارزش موقعیت باز جداگانه نمایش داده می‌شود.':'با قواعد فعلی در داده انتخاب‌شده معامله‌ای ایجاد نشد. برای ورود، RSI باید از بیرون محدوده وارد ناحیه شود؛ صرف ماندن RSI در ناحیه ورود تکراری ایجاد نمی‌کند.';
 }
 $('runBT').onclick=runBacktest;
@@ -1166,7 +1166,7 @@ function runPortfolioBacktest(){
  const tradeWrap=make('div','trade-table-wrap'),tradeTable=make('table','trade-table'),thd=make('thead'),trh=make('tr');
  ['استراتژی','جهت','ورود','خروج','قیمت ورود','قیمت خروج/فعلی','حد ضرر','حد سود','نتیجه','سود/زیان','R'].forEach(v=>{const th=make('th');th.textContent=v;trh.append(th)});thd.append(trh);tradeTable.append(thd);
  const tb=make('tbody');
- trades.forEach(t=>{const tr=make('tr');[t.strategy,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry.toFixed(5),t.exit.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),t.reason,t.pnl.toFixed(2),t.r.toFixed(2)].forEach((v,i)=>{const td=make('td');td.textContent=v;if(i===9)td.className=t.pnl>=0?'profit':'loss';tr.append(td)});tb.append(tr)});
+ trades.forEach(t=>{const tr=make('tr');[t.strategy,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry.toFixed(5),t.exit.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),describeExitReason(t.reason,t.pnl,t.partialPnl||0),t.pnl.toFixed(2),t.r.toFixed(2)].forEach((v,i)=>{const td=make('td');td.textContent=v;if(i===9)td.className=t.pnl>=0?'profit':'loss';tr.append(td)});tb.append(tr)});
  openRows.forEach(x=>{const p=x.p,tr=make('tr');[x.name,p.side==='BUY'?'خرید':'فروش',dateLabel(p.entryTime),'باز',p.entry.toFixed(5),x.mark.toFixed(5),p.sl.toFixed(5),p.target.toFixed(5),'باز · شناور',x.unrealized.toFixed(2),'—'].forEach((v,i)=>{const td=make('td');td.textContent=v;tr.append(td)});tb.append(tr)});
  if(!trades.length&&!openRows.length){const tr=make('tr'),td=make('td');td.colSpan=11;td.textContent='در این داده معامله‌ای ایجاد نشد.';tr.append(td);tb.append(tr)}
  tradeTable.append(tb);tradeWrap.append(tradeTable);fold.append(tradeWrap);
