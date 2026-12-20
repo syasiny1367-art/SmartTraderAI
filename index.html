@@ -594,10 +594,18 @@ function drawRSI(a){
  ctx.restore();
 }
 
-function analyze(a){
- let c=a.map(v=>v.c),r=RSI(c),e20=EMA(c,20),e50=EMA(c,50),m=EMA(c,12)-EMA(c,26),atr=ATR(a,14),last=a.at(-1),prev=a.at(-2);
+function sharedRsiEmaCore(hist){
+ const c=hist.map(v=>v.c),r=RSI(c),previousR=RSI(c.slice(0,-1)),e20=EMA(c,20),e50=EMA(c,50),last=hist.at(-1);
  const trendDir=e20>e50?'صعودی':e20<e50?'نزولی':'خنثی';
  const priceConfirmed=trendDir==='صعودی'?last.c>e20:trendDir==='نزولی'?last.c<e20:false;
+ const side=r>=10&&r<=30&&trendDir==='صعودی'&&priceConfirmed?'BUY':r>=80&&r<=100&&trendDir==='نزولی'&&priceConfirmed?'SELL':null;
+ const nearBuy=r>30&&r<=40&&r<previousR&&trendDir==='صعودی';
+ const nearSell=r>=70&&r<80&&r>previousR&&trendDir==='نزولی';
+ return {r,previousR,e20,e50,trendDir,priceConfirmed,side,nearBuy,nearSell};
+}
+function analyze(a){
+ const core=sharedRsiEmaCore(a),c=a.map(v=>v.c),r=core.r,e20=core.e20,e50=core.e50,m=EMA(c,12)-EMA(c,26),atr=ATR(a,14),last=a.at(-1),prev=a.at(-2);
+ const trendDir=core.trendDir,priceConfirmed=core.priceConfirmed;
  const trend=trendDir==='خنثی'?'خنثی / اصلاحی':trendDir+(priceConfirmed?' · تأیید قیمت':' · اصلاح قیمت');
  let p=swings(a),lastH=p.h.at(-1),lastL=p.l.at(-1);
  const h2=p.h.at(-2),l2=p.l.at(-2);
@@ -625,9 +633,7 @@ function analyze(a){
  const bullConfirmations=[bullDiv,bullSweep,bullStructure,bullMomentum].filter(Boolean).length;
  const bearConfirmations=[bearDiv,bearSweep,bearStructure,bearMomentum].filter(Boolean).length;
  let sig='بدون سیگنال',signalReason='',signalSide=null;
- const previousR=RSI(c.slice(0,-1));
- const nearBuy=r>30&&r<=40&&r<previousR&&trendDir==='صعودی';
- const nearSell=r>=70&&r<80&&r>previousR&&trendDir==='نزولی';
+ const nearBuy=core.nearBuy,nearSell=core.nearSell;
  if(r>=10&&r<=30){
   if(trendDir==='صعودی'&&priceConfirmed&&bullConfirmations>=1){sig='سیگنال BUY';signalSide='BUY'}
   else signalReason='BUY در انتظار تأیید: '+(trendDir!=='صعودی'?'روند EMA هنوز صعودی نیست؛ ':'')+(!priceConfirmed?'قیمت بالای EMA20 تثبیت نشده؛ ':'')+(bullConfirmations<1?'تأیید واگرایی/سوییپ/BOS/مومنتوم کافی نیست':'');
@@ -1035,11 +1041,7 @@ function adversePositionEquity(equity,position,bar){if(!position||!bar)return eq
 function isStrategySignalCoolingDown(side,index,lastSide,lastIndex){return !!side&&side===lastSide&&Number.isFinite(lastIndex)&&index-lastIndex<=1;}
 function strategyBacktestSignal(hist,strategy){
  const c=hist.map(x=>x.c),r=RSI(c),e20=EMA(c,20),e50=EMA(c,50),m=EMA(c,12)-EMA(c,26),prevM=EMA(c.slice(0,-1),12)-EMA(c.slice(0,-1),26),last=hist.at(-1),prev=hist.at(-2);
- if(strategy==='RSI + EMA'){
-  const pr=RSI(c.slice(0,-1));
-  if(r>=10&&r<=30&&e20>e50&&last.c>e20&&pr>30)return 'BUY';
-  if(r>=80&&r<=100&&e20<e50&&last.c<e20&&pr<80)return 'SELL';
- }
+ if(strategy==='RSI + EMA')return sharedRsiEmaCore(hist).side;
  if(strategy==='واگرایی RSI'){
   const d=divergencePairs(hist),q=d.at(-1);
   if(q&&q.confirmed&&q.v&&q.v.i+2<=hist.length-1)return q.bull?'BUY':'SELL';
