@@ -752,7 +752,7 @@ function normalize(d){
  let a=Array.isArray(d)?d:(d&&Array.isArray(d.candles)?d.candles:d&&Array.isArray(d.points)?d.points:d&&Array.isArray(d.data)?d.data:null);
  if(!a)throw Error('ساختار فایل باید آرایه کندل یا candles/data/points باشد.');
  return a.map((v,i)=>{
-  const rawTime=v.t??v.time??v.timestamp??v.openTime??v.open_time;
+  const rawTime=v.t??v.time??v.timestamp??v.date??v.datetime??v.openTime??v.open_time??v['open time']??v['unix timestamp'];
   let t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);
   if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;
   const pick=(...keys)=>{for(const k of keys)if(v[k]!==undefined&&v[k]!==null&&v[k]!=='')return Number(v[k]);return NaN};
@@ -1572,6 +1572,8 @@ function runBacktestHealthChecks(){
  add('رد حجم منفی یا نامعتبر',!validateBacktestBars(badVolume,1).valid,'حجم در صورت وجود باید عددی و غیرمنفی باشد.');
  const malformedImport=normalize([{open:10,high:11,low:9,close:10,t:1000},{open:10,high:11,low:9,t:2000}]);
  add('عدم جایگزینی OHLC مفقود با قیمت بسته‌شدن',!validateBacktestBars(malformedImport,2).valid,'فایل ناقص باید رد شود، نه اینکه کندل ساختگی ساخته شود.');
+ const isoDateBars=normalize([{date:'2025-01-02T00:00:00Z',open:10,high:12,low:9,close:11}]);
+ add('پشتیبانی تاریخ ISO در ستون date فایل تاریخی',isoDateBars.length===1&&isoDateBars[0].t===Date.parse('2025-01-02T00:00:00Z')&&validateBacktestBars(isoDateBars,1).valid,'ستون date با تاریخ استاندارد ISO به timestamp معتبر تبدیل می‌شود.');
  const preservedVolume=normalize([{o:10,h:11,l:9,c:10,v:25,t:1000}]);
  add('حفظ حجم فایل ورودی',preservedVolume[0].v===25,'حجم واقعی کندل هنگام ورود فایل حفظ می‌شود.');
  add('رد ریسک بیش از ۱۰٪',!validateBacktestSettings('atr',10,10,1.5,2,0,10000,11).valid,'ریسک بیش از سقف مجاز رد می‌شود.');
