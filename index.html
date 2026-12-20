@@ -1562,6 +1562,8 @@ function runMonteCarlo(){
 $('runMonteCarlo').onclick=runMonteCarlo;
 
 function runBacktestHealthChecks(){
+ const parityProbe=Array.from({length:90},(_,i)=>{const c=100+Math.sin(i*.31)*2+i*.015;return{o:c-.1,h:c+.5,l:c-.5,c,t:i*3600000}});
+ add('یکسانی هسته RSI/EMA در تحلیل زنده و بک‌تست',sharedRsiEmaCore(parityProbe).side===strategyBacktestSignal(parityProbe,'RSI + EMA'),'قواعد پایه RSI و EMA باید در نمایش سیگنال و بک‌تست از یک تابع مشترک استفاده کنند.');
  const out=$('backtestHealthReport'),tests=[];
  const add=(name,ok,detail)=>tests.push({name,ok,detail});
  const csvProbe=parseHistoricalCsv('time;open;high;low;close\n1;"10";12;9;11\n2;11;13;10;12');
