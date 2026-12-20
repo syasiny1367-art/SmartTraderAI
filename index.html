@@ -817,10 +817,19 @@ function sanitizeCachedTopCryptoSymbols(list){
  return clean.length===50?clean:null;
 }
 function readCachedTopCryptoSymbols(){
- try{return sanitizeCachedTopCryptoSymbols(JSON.parse(localStorage.getItem('smartTraderAI.topCrypto.v1')||'null'))}catch(e){return null}
+ try{
+  const raw=JSON.parse(localStorage.getItem('smartTraderAI.topCrypto.v2')||'null');
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+   const symbols=sanitizeCachedTopCryptoSymbols(raw.symbols);
+   if(!symbols||!isValidCryptoCacheTimestamp(raw.savedAt))return null;
+   return {symbols,savedAt:raw.savedAt};
+  }
+  const legacy=sanitizeCachedTopCryptoSymbols(JSON.parse(localStorage.getItem('smartTraderAI.topCrypto.v1')||'null'));
+  return legacy?{symbols:legacy,savedAt:null}:null;
+ }catch(e){return null}
 }
 function saveCachedTopCryptoSymbols(list){
- try{localStorage.setItem('smartTraderAI.topCrypto.v1',JSON.stringify(list))}catch(e){}
+ try{const clean=sanitizeCachedTopCryptoSymbols(list);if(clean)localStorage.setItem('smartTraderAI.topCrypto.v2',JSON.stringify({savedAt:Date.now(),symbols:clean}))}catch(e){}
 }
 let cryptoListRequestId=0;
 async function loadTopCryptoSymbols(){
@@ -839,11 +848,12 @@ async function loadTopCryptoSymbols(){
  }catch(e){
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
   const cached=readCachedTopCryptoSymbols();
-  const fallback=cached||['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','ZILUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
+  const fallback=cached?.symbols||['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','ZILUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
   const usingCache=!!cached;
   sel.replaceChildren(...fallback.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=fallback.includes(previous)?previous:'BTCUSDT';
-  $('priceNote').textContent=usingCache?'اتصال فهرست پویا ناموفق بود؛ آخرین فهرست ذخیره‌شده ۵۰ نماد نمایش داده شد. '+e.message:'فهرست پویا و حافظه ذخیره‌شده در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
+  const cacheAge=cached?.savedAt?' · سن فهرست: '+describeCryptoCacheAge(cached.savedAt):'';
+  $('priceNote').textContent=usingCache?'اتصال فهرست پویا ناموفق بود؛ آخرین فهرست ذخیره‌شده ۵۰ نماد نمایش داده شد.'+cacheAge+' '+e.message:'فهرست پویا و حافظه ذخیره‌شده در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
  }
 }
 let marketRequestId=0;
@@ -1486,6 +1496,7 @@ function runBacktestHealthChecks(){
  const cachedMock=Array.from({length:50},(_,i)=>'ASSET'+i+'USDT');
  const sanitizedCache=sanitizeCachedTopCryptoSymbols(cachedMock);
  add('اعتبارسنجی فهرست ذخیره‌شده آفلاین',!!sanitizedCache&&sanitizedCache.length===50,'فهرست ذخیره‌شده فقط با ۵۰ نماد یکتا و قالب معتبر پذیرفته می‌شود.');
+ add('اعتبارسنجی بستهٔ فهرست ذخیره‌شده',(()=>{const x={savedAt:100000,symbols:cachedMock};return isValidCryptoCacheTimestamp(x.savedAt,100000)&&sanitizeCachedTopCryptoSymbols(x.symbols)?.length===50})(),'فهرست آفلاین همراه با زمان ذخیره‌سازی و ۵۰ نماد یکتا نگهداری می‌شود.');
  add('رد حافظه نمادهای تکراری یا اهرمی',sanitizeCachedTopCryptoSymbols([...cachedMock.slice(0,49),'ASSET0USDT','BTCUPUSDT'])===null,'فهرست تکراری یا دارای توکن اهرمی نباید به‌عنوان حافظه معتبر پذیرفته شود.');
  const valid=[{o:10,h:12,l:9,c:11,t:1000},{o:11,h:13,l:10,c:12,t:2000}];
  add('کندل‌های OHLC سالم',validateBacktestBars(valid,2).valid,'داده استاندارد باید پذیرفته شود.');
