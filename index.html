@@ -1270,6 +1270,7 @@ function runPortfolioBacktest(){
  names.forEach(n=>{positions[n]=null;lastEntries[n]={side:null,index:-999};});
  const openRisk=()=>portfolioOpenRisk(positions,names);
  const unrealized=mark=>names.reduce((sum,n)=>{const p=positions[n];return sum+(p?((p.side==='BUY'?mark-p.entry:p.entry-mark)*p.qty-(p.feeRemaining??fee)):0)},0);
+ const adverseUnrealized=bar=>names.reduce((sum,n)=>{const p=positions[n];if(!p)return sum;const adverse=p.side==='BUY'?bar.l:bar.h;return sum+((p.side==='BUY'?adverse-p.entry:p.entry-adverse)*p.qty-(p.feeRemaining??fee));},0);
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  for(let i=60;i<bars.length;i++){
   const b=bars[i],dk=new Date(b.t).toISOString().slice(0,10);
@@ -1309,7 +1310,8 @@ function runPortfolioBacktest(){
    }
   }
   const floating=unrealized(b.c),marked=equity+floating;
-  peak=Math.max(peak,marked);const dd=peak-marked;maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
+  const adverseMarked=equity+adverseUnrealized(b);
+  peak=Math.max(peak,marked);const dd=Math.max(0,peak-Math.min(marked,adverseMarked));maxDD=Math.max(maxDD,dd);maxDDPct=Math.max(maxDDPct,peak>0?dd/peak*100:0);
   equityCurve.push({time:b.t,equity,marked});
  }
  const mark=bars.at(-1).c,openRows=names.map(n=>({name:n,p:positions[n]})).filter(x=>x.p).map(x=>({...x,mark,unrealized:(x.p.side==='BUY'?mark-x.p.entry:x.p.entry-mark)*x.p.qty-(x.p.feeRemaining??fee),exposure:Math.abs(x.p.qty*mark)}));
@@ -1326,7 +1328,7 @@ function runPortfolioBacktest(){
  const compare=make('div','detail');compare.textContent='بازده سبد: '+portfolioReturn.toFixed(2)+'٪ · بازده خرید و نگهداری از ابتدای بازه آزمون: '+buyHoldReturn.toFixed(2)+'٪ · ارزش فرضی خرید و نگهداری: '+buyHoldEquity.toFixed(2)+'. این معیار فقط مقایسه مرجع است و هزینه و امکان اجرای واقعی آن جداگانه محاسبه نشده است.';curveBox.append(compare);wrap.append(curveBox);
  const summary=make('div','detail');summary.textContent=['معاملات بسته: '+trades.length,'وین‌ریت: '+(trades.length?(wins.length/trades.length*100).toFixed(1)+'٪':'—'),'سود/زیان تحقق‌یافته: '+net.toFixed(2),'بازده کل حساب: '+portfolioReturn.toFixed(2)+'٪','شناور: '+floating.toFixed(2),'موجودی + شناور: '+finalMarked.toFixed(2),'افت سرمایه حداکثر: '+maxDD.toFixed(2)+' ('+maxDDPct.toFixed(2)+'٪)','PF: '+(grossLoss?(grossWin/grossLoss).toFixed(2):(grossWin?'∞':'—')),'ریسک باز فعلی: '+openRisk().toFixed(2)+' / سقف '+(equity*capPct/100).toFixed(2),'ارزش اسمی پوزیشن‌ها: '+exposure.toFixed(2),'پوزیشن باز: '+openRows.length,'توقف پس از باخت متوالی: '+guardPauses+' بار'].join(' · ');
  wrap.append(summary);
- const note=make('div','detail');note.textContent='ورودها در کندل بعدی انجام می‌شوند. حد زیان روزانه با ارزش حساب شامل سود و زیان شناور در قیمت بسته‌شدن هر کندل کنترل می‌شود؛ مبنای روز با ارزش حساب در بازشدن نخستین کندل روز ثبت می‌شود. اگر سیگنال خرید و فروش هم‌زمان وجود داشته باشد، ورودهای همان کندل کنار گذاشته می‌شوند. بودجه ریسک بین سیگنال‌های هم‌جهت تقسیم می‌شود؛ حد ریسک کل بر اساس فاصله تا حد ضرر فعلی و هزینه باقی‌مانده محاسبه می‌شود. سقف زیان روزانه بر مبنای سود/زیان تحقق‌یافته است؛ موقعیت‌های باز در انتها جداگانه گزارش می‌شوند.';wrap.append(note);
+ const note=make('div','detail');note.textContent='ورودها در کندل بعدی انجام می‌شوند. حد زیان روزانه با ارزش حساب شامل سود و زیان شناور در قیمت بسته‌شدن هر کندل کنترل می‌شود؛ مبنای روز با ارزش حساب در بازشدن نخستین کندل روز ثبت می‌شود. افت سرمایه حداکثر علاوه بر بسته‌شدن کندل، با قیمت نامطلوب داخل هر کندل نیز سنجیده می‌شود تا ریسک درون‌کندلی کمتر از واقع نشان داده نشود. اگر سیگنال خرید و فروش هم‌زمان وجود داشته باشد، ورودهای همان کندل کنار گذاشته می‌شوند. بودجه ریسک بین سیگنال‌های هم‌جهت تقسیم می‌شود؛ حد ریسک کل بر اساس فاصله تا حد ضرر فعلی و هزینه باقی‌مانده محاسبه می‌شود. پوزیشن‌های باز در انتها جداگانه گزارش می‌شوند.';wrap.append(note);
  const table=make('table','trade-table'),thead=make('thead'),hr=make('tr');
  ['استراتژی','معاملات','برد٪','خالص سود/زیان','اثر بر بازده (واحد٪)'].forEach(v=>{const th=make('th');th.textContent=v;hr.append(th)});thead.append(hr);table.append(thead);
  const body=make('tbody');
