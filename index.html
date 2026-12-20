@@ -762,17 +762,25 @@ function normalize(d){
 }
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>{if(market==='crypto')loadTopCryptoSymbols().then(()=>loadLiveMarket());else loadLiveMarket()};$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
+async function fetchBinanceJson(path,timeoutMs=12000){
+ let lastError='';
+ for(const base of ['https://data-api.binance.vision','https://api.binance.com']){
+  const controller=typeof AbortController!=='undefined'?new AbortController():null;
+  const timer=controller?setTimeout(()=>controller.abort(),timeoutMs):null;
+  try{const response=await fetch(base+path,controller?{signal:controller.signal}:{});if(!response.ok)throw Error('HTTP '+response.status);const payload=await response.json();if(payload&&payload.code&&payload.msg)throw Error(payload.msg+' ('+payload.code+')');return payload}
+  catch(err){lastError=base.includes('data-api')?'مسیر داده: '+err.message:'مسیر اصلی: '+err.message}
+  finally{if(timer!==null)clearTimeout(timer)}
+ }
+ throw Error('هر دو مسیر Binance ناموفق بودند؛ '+lastError);
+}
 let cryptoListRequestId=0;
 async function loadTopCryptoSymbols(){
  const requestId=++cryptoListRequestId;
  if(market!=='crypto')return;
  const sel=$('symbol'),previous=sel.value;
  try{
-  let rows=null,lastError='';
-  for(const endpoint of ['https://data-api.binance.vision/api/v3/ticker/24hr','https://api.binance.com/api/v3/ticker/24hr']){
-   try{const res=await fetch(endpoint);if(!res.ok)throw Error('HTTP '+res.status);const payload=await res.json();if(!Array.isArray(payload))throw Error('پاسخ فهرست نمادها آرایه نیست');rows=payload;break}catch(err){lastError=endpoint.includes('data-api')?'سرور داده: '+err.message:'سرور اصلی: '+err.message}
-  }
-  if(!rows)throw Error('هر دو مسیر Binance ناموفق بودند؛ '+lastError);
+  const rows=await fetchBinanceJson('/api/v3/ticker/24hr');
+  if(!Array.isArray(rows))throw Error('پاسخ فهرست نمادها آرایه نیست');
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
   const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
   const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
@@ -801,9 +809,9 @@ async function loadLiveMarket(){
  if(market==='crypto'){
   $('status').textContent='● دریافت کندل‌های Binance…';
   try{
-   const url='https://data-api.binance.vision/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit=500';
-   const res=await fetch(url); if(!res.ok) throw Error('Binance HTTP '+res.status);
-   const rows=await res.json();if(requestId!==marketRequestId||requestedMarket!==market||symbol!==$('symbol').value||interval!==tf)return; const a=rows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));
+   const path='/api/v3/klines?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&limit=500';
+   const rows=await fetchBinanceJson(path);
+   if(!Array.isArray(rows))throw Error('پاسخ کندل‌های Binance آرایه نیست');if(requestId!==marketRequestId||requestedMarket!==market||symbol!==$('symbol').value||interval!==tf)return; const a=rows.map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));
    if(a.length<55) throw Error('تعداد کندل کافی نیست');
    const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
    show(a); $('priceNote').textContent='داده Binance · '+a.length+' کندل · آخرین کندل ممکن است هنوز در حال تشکیل باشد.';
