@@ -1076,7 +1076,7 @@ function runOutOfSampleBacktests(){
 }
 $('runOOS').onclick=runOutOfSampleBacktests;
 
-function portfolioOpenRisk(positions,names){return names.reduce((sum,n)=>{const p=positions[n];return sum+(p?Math.max(0,Math.abs(p.entry-p.sl)*p.qty)+(p.feeRemaining??0):0)},0);}
+function portfolioOpenRisk(positions,names){return names.reduce((sum,n)=>{const p=positions[n];if(!p)return sum;const distance=p.side==='BUY'?Math.max(0,p.entry-p.sl):Math.max(0,p.sl-p.entry);return sum+distance*p.qty+(p.feeRemaining??0)},0);}
 function portfolioHasConflictingSignals(candidates){return candidates.some(x=>x.side==='BUY')&&candidates.some(x=>x.side==='SELL');}
 function runPortfolioBacktest(){
  const report=$('portfolioBTReport');
@@ -1198,8 +1198,8 @@ function runBacktestHealthChecks(){
  const bothHit=resolveBracketExit({side:'BUY',sl:95,tp:110},{o:100,h:112,l:94,c:105});
  add('اولویت حد ضرر در برخورد هم‌زمان',bothHit&&bothHit.exit===95&&bothHit.reason.includes('هر دو سطح'),'وقتی ترتیب برخورد درون کندل معلوم نیست، فرض محافظه‌کارانه حد ضرر اول است.');
  add('کنترل سیگنال تکراری هم‌جهت',isStrategySignalCoolingDown('BUY',11,'BUY',10)&&!isStrategySignalCoolingDown('SELL',11,'BUY',10)&&!isStrategySignalCoolingDown('BUY',12,'BUY',10),'ورود هم‌جهت در کندل بعدی محدود می‌شود؛ جهت مخالف و پس از فاصله بیشتر آزاد است.');
- const riskProbe={a:{entry:100,sl:95,qty:2,feeRemaining:1},b:{entry:50,sl:54,qty:1,feeRemaining:1}};
- add('محاسبه ریسک تجمیعی سبد',portfolioOpenRisk(riskProbe,['a','b'])===16,'ریسک باز برابر فاصله تا حد ضرر ضرب‌در حجم به‌علاوه هزینه باقی‌مانده است.');
+ const riskProbe={a:{side:'BUY',entry:100,sl:95,qty:2,feeRemaining:1},b:{side:'SELL',entry:50,sl:54,qty:1,feeRemaining:1},c:{side:'BUY',entry:100,sl:105,qty:4,feeRemaining:0}};
+ add('محاسبه ریسک تجمیعی سبد',portfolioOpenRisk(riskProbe,['a','b','c'])===16,'ریسک باز برابر فاصله تا حد ضرر ضرب‌در حجم به‌علاوه هزینه باقی‌مانده است.');
  add('خنثی‌سازی سیگنال‌های متضاد',portfolioHasConflictingSignals([{side:'BUY'},{side:'SELL'}])&&!portfolioHasConflictingSignals([{side:'BUY'},{side:'BUY'}]),'اگر خرید و فروش هم‌زمان برسند، ورود همان کندل حذف می‌شود.');
  const dailyToggle=$('btDailyGuard'),dailyPct=$('btDailyLossPct'),oldDaily=dailyToggle?.checked,oldDailyPct=dailyPct?.value;
  if(dailyToggle)dailyToggle.checked=true;if(dailyPct)dailyPct.value='3';
