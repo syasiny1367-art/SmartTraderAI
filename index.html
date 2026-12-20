@@ -1273,7 +1273,7 @@ function runPortfolioBacktest(){
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleString('fa-IR'):'—';
  for(let i=60;i<bars.length;i++){
   const b=bars[i],dk=new Date(b.t).toISOString().slice(0,10);
-  if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity;}
+  if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity+unrealized(b.o);}
   const hist=bars.slice(0,i+1),atr=ATR(hist,14);
   for(const name of names){
    const p=positions[name];if(!p)continue;
@@ -1292,7 +1292,7 @@ function runPortfolioBacktest(){
     positions[name]=null;
    }
   }
-  if(i<bars.length-1&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(equity,dayStartEquity)){
+  if(i<bars.length-1&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(equity+unrealized(b.c),dayStartEquity)){
    const candidates=names.filter(n=>!positions[n]).map(name=>({name,side:strategyBacktestSignal(hist,name)})).filter(x=>x.side&&!isStrategySignalCoolingDown(x.side,i,lastEntries[x.name].side,lastEntries[x.name].index));
    const hasBuy=candidates.some(x=>x.side==='BUY');
    if(candidates.length&&!portfolioHasConflictingSignals(candidates)){
@@ -1326,7 +1326,7 @@ function runPortfolioBacktest(){
  const compare=make('div','detail');compare.textContent='بازده سبد: '+portfolioReturn.toFixed(2)+'٪ · بازده خرید و نگهداری از ابتدای بازه آزمون: '+buyHoldReturn.toFixed(2)+'٪ · ارزش فرضی خرید و نگهداری: '+buyHoldEquity.toFixed(2)+'. این معیار فقط مقایسه مرجع است و هزینه و امکان اجرای واقعی آن جداگانه محاسبه نشده است.';curveBox.append(compare);wrap.append(curveBox);
  const summary=make('div','detail');summary.textContent=['معاملات بسته: '+trades.length,'وین‌ریت: '+(trades.length?(wins.length/trades.length*100).toFixed(1)+'٪':'—'),'سود/زیان تحقق‌یافته: '+net.toFixed(2),'بازده کل حساب: '+portfolioReturn.toFixed(2)+'٪','شناور: '+floating.toFixed(2),'موجودی + شناور: '+finalMarked.toFixed(2),'افت سرمایه حداکثر: '+maxDD.toFixed(2)+' ('+maxDDPct.toFixed(2)+'٪)','PF: '+(grossLoss?(grossWin/grossLoss).toFixed(2):(grossWin?'∞':'—')),'ریسک باز فعلی: '+openRisk().toFixed(2)+' / سقف '+(equity*capPct/100).toFixed(2),'ارزش اسمی پوزیشن‌ها: '+exposure.toFixed(2),'پوزیشن باز: '+openRows.length,'توقف پس از باخت متوالی: '+guardPauses+' بار'].join(' · ');
  wrap.append(summary);
- const note=make('div','detail');note.textContent='ورودها در کندل بعدی انجام می‌شوند. اگر سیگنال خرید و فروش هم‌زمان وجود داشته باشد، ورودهای همان کندل کنار گذاشته می‌شوند. بودجه ریسک بین سیگنال‌های هم‌جهت تقسیم می‌شود؛ حد ریسک کل بر اساس فاصله تا حد ضرر فعلی و هزینه باقی‌مانده محاسبه می‌شود. سقف زیان روزانه بر مبنای سود/زیان تحقق‌یافته است؛ موقعیت‌های باز در انتها جداگانه گزارش می‌شوند.';wrap.append(note);
+ const note=make('div','detail');note.textContent='ورودها در کندل بعدی انجام می‌شوند. حد زیان روزانه با ارزش حساب شامل سود و زیان شناور در قیمت بسته‌شدن هر کندل کنترل می‌شود؛ مبنای روز با ارزش حساب در بازشدن نخستین کندل روز ثبت می‌شود. اگر سیگنال خرید و فروش هم‌زمان وجود داشته باشد، ورودهای همان کندل کنار گذاشته می‌شوند. بودجه ریسک بین سیگنال‌های هم‌جهت تقسیم می‌شود؛ حد ریسک کل بر اساس فاصله تا حد ضرر فعلی و هزینه باقی‌مانده محاسبه می‌شود. سقف زیان روزانه بر مبنای سود/زیان تحقق‌یافته است؛ موقعیت‌های باز در انتها جداگانه گزارش می‌شوند.';wrap.append(note);
  const table=make('table','trade-table'),thead=make('thead'),hr=make('tr');
  ['استراتژی','معاملات','برد٪','خالص سود/زیان','اثر بر بازده (واحد٪)'].forEach(v=>{const th=make('th');th.textContent=v;hr.append(th)});thead.append(hr);table.append(thead);
  const body=make('tbody');
@@ -1623,7 +1623,7 @@ function runBacktestHealthChecks(){
  add('خنثی‌سازی سیگنال‌های متضاد',portfolioHasConflictingSignals([{side:'BUY'},{side:'SELL'}])&&!portfolioHasConflictingSignals([{side:'BUY'},{side:'BUY'}]),'اگر خرید و فروش هم‌زمان برسند، ورود همان کندل حذف می‌شود.');
  const dailyToggle=$('btDailyGuard'),dailyPct=$('btDailyLossPct'),oldDaily=dailyToggle?.checked,oldDailyPct=dailyPct?.value;
  if(dailyToggle)dailyToggle.checked=true;if(dailyPct)dailyPct.value='3';
- add('آستانه زیان روزانه ۳٪',dailyLossLimitHit(970,1000)&&!dailyLossLimitHit(971,1000),'ورود جدید در افت تحقق‌یافته ۳٪ متوقف می‌شود و یک صدم بالاتر از آستانه مجاز می‌ماند.');
+ add('آستانه زیان روزانه ۳٪ با سود و زیان شناور',dailyLossLimitHit(970,1000)&&!dailyLossLimitHit(971,1000)&&dailyLossLimitHit(969,1000),'افت ۳٪ حساب، چه تحقق‌یافته و چه شناور، باید ورود جدید را متوقف کند.');
  if(dailyToggle)dailyToggle.checked=oldDaily;if(dailyPct)dailyPct.value=oldDailyPct??'3';
 
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
