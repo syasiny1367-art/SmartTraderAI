@@ -125,7 +125,7 @@ function channelSummary(channel=manualChannel){
 function toggleChannelLock(){channelLocked=!channelLocked;$('channelLock').textContent=channelLocked?'🔓 بازکردن کانال':'🔒 قفل کانال';$('channelHint').textContent=(channelLocked?'کانال قفل شد؛ زوم و جابه‌جایی نمودار فعال است. ':'قفل کانال باز شد؛ نقاط و بدنه کانال قابل ویرایش‌اند. ')+channelSummary();}
 
 function reset(){manualChannel=null;autoChannelProposal=null;if($('channelAutoApply'))$('channelAutoApply').disabled=true;channelUndoStack=[];channelRedoStack=[];channelLocked=false;if($('channelLock'))$('channelLock').textContent='🔒 قفل کانال';manualChannelMode=false;manualChannelPoints=[];if($('channelDraw'))$('channelDraw').textContent='✏️ ترسیم کانال دستی';if($('channelHint'))$('channelHint').textContent='برای ترسیم، دکمه را بزن؛ سپس دو نقطه روی یک مرز کانال و نقطه سوم روی مرز مقابل انتخاب کن.';chartViews.price={count:100,end:0};chartViews.rsi={count:100,end:0};bars=[];['rsi','macd','ema','atr','volatility','div','structure','choch','liquidity','score'].forEach(x=>$(x).textContent='—');$('price').textContent='—';$('trend').textContent='نامشخص';$('signal').textContent='بدون سیگنال';$('badge').textContent='بدون داده معتبر';$('priceNote').textContent='برای این نماد و بازه، کندل بارگذاری نشده است.';$('patterns').textContent='پس از ورود داده، الگوها بررسی می‌شوند.';backtestTrades=[];draw([]);drawRSI([])}
-function render(){ $('frames').replaceChildren();C[market].f.forEach(([v,t])=>{let b=document.createElement('button');b.className='frame'+(v===tf?' active':'');b.textContent=t;b.onclick=()=>{tf=v;render();reset();if(typeof loadLiveMarket==='function')loadLiveMarket()};$('frames').append(b)})}
+function render(){ $('frames').replaceChildren();C[market].f.forEach(([v,t])=>{let b=document.createElement('button');b.className='frame'+(v===tf?' active':'');b.textContent=t;b.onclick=()=>{tf=v;render();reset();if(typeof loadLiveMarket==='function'){if(m==='crypto')loadTopCryptoSymbols().then(()=>loadLiveMarket());else loadLiveMarket()}};$('frames').append(b)})}
 function select(m){market=m;tf=C[m].f[0][0];document.querySelectorAll('.market').forEach(b=>b.classList.toggle('active',b.dataset.m===m));$('title').textContent=C[m].title;$('iranPanel').hidden=m!=='iran';$('symbol').replaceChildren(...C[m].s.map(s=>{let o=document.createElement('option');o.textContent=s;return o}));render();reset();$('rules').textContent='امتیاز هم‌جهتی از ۷ محاسبه می‌شود: ورود RSI به ناحیه، روند، واگرایی، سوییپ نقدینگی، شکست ساختار، الگو و جهت MACD. این امتیاز احتمال موفقیت یا تضمین سود نیست؛ فقط تعداد تأییدیه‌های همسو را نشان می‌دهد.';if(typeof loadLiveMarket==='function')loadLiveMarket()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>select(b.dataset.m));
 function EMA(a,p){if(a.length<p)return null;let v=a.slice(0,p).reduce((x,y)=>x+y,0)/p,k=2/(p+1);for(let i=p;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
@@ -748,6 +748,25 @@ function takePartialAtOneR(position,bar,fee){
 function normalize(d){let a=Array.isArray(d)?d:(d.candles||d.points||d.data||[]);return a.map(v=>{let rawTime=v.t??v.time??v.timestamp??v.openTime??v.open_time,t=typeof rawTime==='string'&&!/^\\d+(\\.\\d+)?$/.test(rawTime)?Date.parse(rawTime):Number(rawTime);if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;return{o:+(v.o??v.open??v.c??v.close),h:+(v.h??v.high??v.c??v.close),l:+(v.l??v.low??v.c??v.close),c:+(v.c??v.close),t}}).filter(v=>[v.o,v.h,v.l,v.c].every(Number.isFinite)&&v.h>=v.l&&v.c>0)}
 $('load').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let t=await f.text(),d;if(f.name.endsWith('.csv')){let lines=t.trim().split(/\r?\n/),h=lines.shift().split(',').map(x=>x.trim().toLowerCase());d=lines.map(line=>{let o={};line.split(',').forEach((v,i)=>o[h[i]]=+v);return o})}else d=JSON.parse(t);show(normalize(d))}catch(err){$('priceNote').textContent='خطا: '+err.message}e.target.value=''};$('refresh').onclick=()=>loadLiveMarket();$('symbol').onchange=()=>{reset();loadLiveMarket()};select('gold');
 
+async function loadTopCryptoSymbols(){
+ if(market!=='crypto')return;
+ const sel=$('symbol'),previous=sel.value;
+ try{
+  const res=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr');
+  if(!res.ok)throw Error('Binance HTTP '+res.status);
+  const rows=await res.json();
+  const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
+  const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
+  const top=rows.filter(x=>/^[A-Z0-9]+USDT$/.test(x.symbol)&&!excluded.test(x.symbol)&&!stable.has(x.symbol)&&Number.isFinite(+x.quoteVolume)&&+x.quoteVolume>0).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,50).map(x=>x.symbol);
+  if(top.length<20)throw Error('فهرست نمادها ناقص است');
+  sel.replaceChildren(...top.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
+  sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
+  $('priceNote').textContent='فهرست ۵۰ رمزارز برتر بر اساس حجم معاملات ۲۴ ساعته USDT به‌روزرسانی شد.';
+ }catch(e){
+  if(!sel.options.length)sel.replaceChildren(...C.crypto.s.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
+  $('priceNote').textContent='دریافت فهرست پویا ناموفق بود؛ فهرست پیش‌فرض نمایش داده می‌شود. '+e.message;
+ }
+}
 async function loadLiveMarket(){
  const symbol=$('symbol').value, interval=tf;
  if(market==='iran'){
