@@ -1045,8 +1045,8 @@ function backtestDayKey(timestamp){return Number.isFinite(timestamp)&&timestamp>
 function adversePositionEquity(equity,position,bar){if(!position||!bar)return equity;const adverse=position.side==='BUY'?bar.l:bar.h;return equity+(position.side==='BUY'?adverse-position.entry:position.entry-adverse)*position.qty-(position.feeRemaining??0);}
 function isStrategySignalCoolingDown(side,index,lastSide,lastIndex){return !!side&&side===lastSide&&Number.isFinite(lastIndex)&&index-lastIndex<=1;}
 function strategyBacktestSignal(hist,strategy){
- const c=hist.map(x=>x.c),r=RSI(c),e20=EMA(c,20),e50=EMA(c,50),m=EMA(c,12)-EMA(c,26),prevM=EMA(c.slice(0,-1),12)-EMA(c.slice(0,-1),26),last=hist.at(-1),prev=hist.at(-2);
  if(strategy==='RSI + EMA')return sharedRsiEmaCore(hist).side;
+ const c=hist.map(x=>x.c),m=EMA(c,12)-EMA(c,26),prevM=EMA(c.slice(0,-1),12)-EMA(c.slice(0,-1),26),last=hist.at(-1),prev=hist.at(-2);
  if(strategy==='واگرایی RSI'){
   const d=divergencePairs(hist),q=d.at(-1);
   if(q&&q.confirmed&&q.v&&q.v.i+2<=hist.length-1)return q.bull?'BUY':'SELL';
