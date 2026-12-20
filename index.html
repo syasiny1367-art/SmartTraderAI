@@ -870,10 +870,11 @@ async function loadTopCryptoSymbols(){
 let marketRequestId=0;
 function parseBiquoteClosedBars(rows){
  if(!Array.isArray(rows))throw Error('ساختار پاسخ کندل معتبر نیست');
- const parsed=rows.filter(b=>b&&b.isOpen!==true).map(b=>({
-  o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),
-  v:Number(b.tickVolume??b.volume??0),t:typeof b.openTime==='number'?b.openTime:Date.parse(b.openTime)
- })).filter(b=>[b.o,b.h,b.l,b.c,b.v,b.t].every(Number.isFinite)&&b.o>0&&b.h>0&&b.l>0&&b.c>0&&b.v>=0&&b.t>0&&b.h>=Math.max(b.o,b.c,b.l)&&b.l<=Math.min(b.o,b.c,b.h));
+ const parsed=rows.filter(b=>b&&b.isOpen!==true&&String(b.isOpen).toLowerCase()!=='true').map(b=>{
+  let t=typeof b.openTime==='number'?b.openTime:Date.parse(b.openTime);
+  if(Number.isFinite(t)&&t>0&&t<1e12)t*=1000;
+  return{o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:Number(b.tickVolume??b.volume??0),t};
+ }).filter(b=>[b.o,b.h,b.l,b.c,b.v,b.t].every(Number.isFinite)&&b.o>0&&b.h>0&&b.l>0&&b.c>0&&b.v>=0&&b.t>0&&b.h>=Math.max(b.o,b.c,b.l)&&b.l<=Math.min(b.o,b.c,b.h));
  const unique=new Map();for(const b of parsed)unique.set(b.t,b);
  return [...unique.values()].sort((a,b)=>a.t-b.t);
 }
@@ -1506,6 +1507,7 @@ function runBacktestHealthChecks(){
  add('رد زمان ذخیره‌سازی آینده یا نامعتبر',!isValidCryptoCacheTimestamp(0,100000)&&!isValidCryptoCacheTimestamp(100001,100000)&&isValidCryptoCacheTimestamp(99999,100000),'مهر زمانی خراب یا آینده نباید به‌عنوان داده ذخیره‌شده معتبر پذیرفته شود.');
  add('نمایش سن داده آفلاین',describeCryptoCacheAge(1000,61000)==='1 دقیقه'&&describeCryptoCacheAge(1000,3601000)==='1 ساعت و 0 دقیقه','زمان سپری‌شده از آخرین دریافت باید در هشدار آفلاین خوانا نمایش داده شود.');
  add('ذخیره‌نکردن کندل نامعتبر',(()=>{const bad=[{o:10,h:8,l:9,c:11,v:1,t:1}];return !validateBacktestBars(bad,1).valid})(),'بسته کندل ناسازگار نباید به‌عنوان داده معتبر در حافظه ذخیره شود.');
+ add('پشتیبانی timestamp ثانیه‌ای Biquote',(()=>{const q=parseBiquoteClosedBars([{open:10,high:12,low:9,close:11,openTime:1735776000},{open:10,high:12,low:9,close:11,openTime:1735776060000,isOpen:'true'}]);return q.length===1&&q[0].t===1735776000000})(),'زمان یونیکس ثانیه به میلی‌ثانیه تبدیل و کندل باز با مقدار متنی true حذف می‌شود.');
  add('اعتبارسنجی کندل Biquote',(()=>{const q=parseBiquoteClosedBars([{open:10,high:12,low:9,close:11,openTime:'2025-01-02T00:00:00Z'},{open:10,high:8,low:9,close:11,openTime:'2025-01-01T00:00:00Z'},{open:10,high:12,low:9,close:11,openTime:'2025-01-02T00:00:00Z',isOpen:true}]);return q.length===1&&q[0].t===Date.parse('2025-01-02T00:00:00Z')})(),'کندل ناقص/باز و زمان تکراری حذف و ترتیب زمانی استاندارد می‌شود.');
  add('رد کندل ذخیره‌شده با زمان تکراری',!validateBacktestBars([...cachedBarsSample,{o:12,h:14,l:11,c:13,v:4,t:2000}],2).valid,'داده تکراری نباید از حافظه بازیابی شود.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
