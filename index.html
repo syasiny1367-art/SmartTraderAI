@@ -785,13 +785,13 @@ async function loadTopCryptoSymbols(){
   const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
   const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
   const top=rows.filter(x=>/^[A-Z0-9]+USDT$/.test(x.symbol)&&!excluded.test(x.symbol)&&!stable.has(x.symbol)&&Number.isFinite(+x.quoteVolume)&&+x.quoteVolume>0).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,50).map(x=>x.symbol);
-  if(top.length<20)throw Error('فهرست نمادها ناقص است');
+  if(top.length<50)throw Error('تعداد نمادهای معتبر کمتر از ۵۰ است');
   sel.replaceChildren(...top.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
   $('priceNote').textContent='فهرست ۵۰ رمزارز برتر بر اساس حجم معاملات ۲۴ ساعته USDT به‌روزرسانی شد.';
  }catch(e){
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
-  const fallback=['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','USDCUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
+  const fallback=['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','ZILUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'];
   sel.replaceChildren(...fallback.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=fallback.includes(previous)?previous:'BTCUSDT';
   $('priceNote').textContent='فهرست پویا در دسترس نبود؛ ۵۰ نماد جایگزین نمایش داده شد. '+e.message;
