@@ -909,6 +909,7 @@ function runStrategyBacktests(){
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0)),net=trades.reduce((a,t)=>a+t.pnl,0),avgR=trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0;
   results.push({name,count:trades.length,wr:trades.length?wins/trades.length*100:0,net,dd:maxDD,ddPct:maxDDPct,pf:gl?gp/gl:gp?'∞':'—',avgR,avgPnl:trades.length?net/trades.length:0,losses,openAtEnd,guardPauses,trades,openPosition:position});
  }
+ window.lastStrategyBTResults=results;
  const ranked=[...results].sort((a,b)=>b.net-a.net||a.ddPct-b.ddPct||((b.pf==='∞'?1e9:Number(b.pf)||0)-(a.pf==='∞'?1e9:Number(a.pf)||0)));
  const board=document.createElement('div');board.className='strategy-card strategy-leaderboard';
  const boardTitle=document.createElement('b');boardTitle.textContent='رتبه‌بندی عملکرد استراتژی‌ها';
@@ -1277,6 +1278,7 @@ function runWalkForward(){
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0));
   aggregate.push({name,trades,count:trades.length,net:totalNet,wr:trades.length?wins/trades.length*100:0,pf:gl?gp/gl:gp?'∞':'—',dd:totalDD,avgR:trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0,open:totalOpen,foldStats});
  }
+ window.lastWalkForwardResults=aggregate;
  const dateLabel=t=>Number.isFinite(t)&&t>0?new Date(t).toLocaleDateString('fa-IR'):'—';
  const cards=aggregate.map(q=>{
   const card=document.createElement('div');card.className='strategy-card';
@@ -1290,6 +1292,18 @@ function runWalkForward(){
   card.append(btn);return card;
  });
  out.replaceChildren(...cards);
+ const compare=document.createElement('div');compare.className='strategy-card';
+ const compareTitle=document.createElement('b');compareTitle.textContent='مقایسه پایداری با بک‌تست کامل';
+ const compareBody=document.createElement('div');compareBody.className='detail';
+ const full=window.lastStrategyBTResults||[];
+ compareBody.textContent=aggregate.map(w=>{
+  const base=full.find(x=>x.name===w.name);
+  if(!base)return w.name+': ابتدا بک‌تست مستقل را هم اجرا کن.';
+  const adequate=w.count>=10,signFlip=(base.net>0&&w.net<0)||(base.net<0&&w.net>0);
+  const label=!adequate?'نمونه آزمون ناکافی':signFlip?'ناپایدار؛ علامت سود/زیان تغییر کرده':(base.net>0&&w.net>0&&w.pf!=='—'&&Number(w.pf)>=1)?'نشانه اولیه پایداری':'نیازمند بررسی؛ سود مثبت در آزمون خارج از نمونه تأیید نشد';
+  return w.name+' — کامل: '+base.net.toFixed(2)+' / Walk-Forward: '+w.net.toFixed(2)+' / '+label;
+ }).join('\\n')+'\\nتوجه: بک‌تست کامل شامل پنجره آزمون هم هست؛ این مقایسه تشخیصی است، نه مقایسه مستقل آموزش و آزمون.';
+ compare.append(compareTitle,compareBody);out.append(compare);
  const note=document.createElement('div');note.className='detail';note.textContent='روش: ۶۰٪ ابتدایی فقط warm-up/تاریخچه است؛ ۴۰٪ انتهایی در پنج پنجره متوالی و بدون هم‌پوشانی آزمون می‌شود. هیچ پارامتری روی بخش آموزش بهینه نشده و تنظیمات ثابت‌اند. معاملات باز انتهای هر پنجره جدا نگه داشته شده و به پنجره بعد منتقل نمی‌شوند. این نسخه از اجرای ساده SL/TP با هزینه پایه استفاده می‌کند و خروج پله‌ای، سربه‌سر، trailing و محافظ‌های روزانه/باخت متوالی را در این آزمون اعمال نمی‌کند؛ پس نتایج آن با بک‌تست سبدی یکسان نیست.';
  out.prepend(note);
 }
