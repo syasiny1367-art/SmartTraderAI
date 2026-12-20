@@ -1527,9 +1527,18 @@ function runBacktestHealthChecks(){
  const mcA=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345),mcB=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345);
  add('مونت‌کارلو تکرارپذیر با seed ثابت',JSON.stringify(mcA)===JSON.stringify(mcB),'ورودی و seed یکسان باید نتیجه یکسان تولید کند.');
  add('مونت‌کارلو با دامنه و تعداد مسیر معتبر',mcA.finals.length===40&&mcA.dds.length===40&&mcA.finals.every(v=>Number.isFinite(v)&&v>=0),'همه مسیرها باید مقدار نهایی معتبر و غیرمنفی داشته باشند.');
- const partialAccounting={side:'BUY',entry:100,qty:1,feeRemaining:0,partialPnl:50,partialExitPrice:150};
- const finalGross=(100-100)*partialAccounting.qty,combined=finalGross+partialAccounting.partialPnl;
- add('عدم گم‌شدن سود خروج پله‌ای در خروج نهایی سربه‌سر',combined===50&&partialAccounting.partialExitPrice===150,'قیمت خروج نهایی می‌تواند برابر ورود باشد؛ سود پله‌ای قبلی باید جداگانه ثبت و در سود کل جمع شود.');
+ const healthPartialToggle=$('btPartialEnabled'),healthPartialPct=$('btPartialPct'),healthOldPartial=healthPartialToggle?.checked,healthOldPct=healthPartialPct?.value;
+ if(healthPartialToggle)healthPartialToggle.checked=true;if(healthPartialPct)healthPartialPct.value='50';
+ const healthLongPosition={side:'BUY',entry:100,qty:1,feeRemaining:2,initialRisk:10,sl:90,partialTaken:false,partialPnl:0};
+ const healthLongCash=takePartialAtOneR(healthLongPosition,{h:110,l:99},2);
+ const healthLongNet=(100-100)*healthLongPosition.qty-healthLongPosition.feeRemaining+healthLongPosition.partialPnl;
+ if(healthPartialToggle)healthPartialToggle.checked=healthOldPartial;if(healthPartialPct)healthPartialPct.value=healthOldPct??'50';
+ add('حساب واقعی خروج پله‌ای و تسویه نهایی سربه‌سر',healthLongCash===4&&healthLongPosition.qty===.5&&healthLongPosition.feeRemaining===1&&healthLongNet===3,'خروج ۵۰٪ در +۱R با کارمزد متناسب و تسویه باقیمانده در نقطه ورود باید سود خالص ۳ واحد ثبت کند.');
+ if(healthPartialToggle)healthPartialToggle.checked=true;if(healthPartialPct)healthPartialPct.value='50';
+ const healthShortPosition={side:'SELL',entry:100,qty:1,feeRemaining:2,initialRisk:10,sl:110,partialTaken:false,partialPnl:0};
+ const healthShortCash=takePartialAtOneR(healthShortPosition,{h:101,l:90},2);
+ if(healthPartialToggle)healthPartialToggle.checked=healthOldPartial;if(healthPartialPct)healthPartialPct.value=healthOldPct??'50';
+ add('حساب خروج پله‌ای برای معامله فروش',healthShortCash===4&&healthShortPosition.qty===.5&&healthShortPosition.partialPnl===4,'معامله فروش نیز باید در رسیدن قیمت به +۱R، نصف حجم را با کارمزد متناسب ببندد.');
  add('برچسب‌گذاری حد ضرر متحرک سودده',describeExitReason('حد ضرر',25,0).includes('سودده'),'خروج با حد ضرر منتقل‌شده به ناحیه سود باید به‌عنوان خروج حفاظتی سودده گزارش شود.');
 
  const syntheticRegime=trend=>Array.from({length:110},(_,i)=>{const c=100+trend*i+Math.sin(i*.7)*.15;return{o:c-.05,h:c+.3,l:c-.3,c,t:i*60000}});
