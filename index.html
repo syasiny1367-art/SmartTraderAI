@@ -768,14 +768,14 @@ function parseClosedBinanceKlines(rows,now=Date.now()){
 }
 async function fetchBinanceJson(path,timeoutMs=12000){
  let lastError='';
- for(const base of ['https://data-api.binance.vision','https://api.binance.com']){
+ for(const base of ['https://data-api.binance.vision','https://api1.binance.com','https://api2.binance.com','https://api3.binance.com','https://api.binance.com']){
   const controller=typeof AbortController!=='undefined'?new AbortController():null;
   const timer=controller?setTimeout(()=>controller.abort(),timeoutMs):null;
   try{const response=await fetch(base+path,controller?{signal:controller.signal}:{});if(!response.ok)throw Error('HTTP '+response.status);const payload=await response.json();if(payload&&payload.code&&payload.msg)throw Error(payload.msg+' ('+payload.code+')');return payload}
   catch(err){lastError=base.includes('data-api')?'مسیر داده: '+err.message:'مسیر اصلی: '+err.message}
   finally{if(timer!==null)clearTimeout(timer)}
  }
- throw Error('هر دو مسیر Binance ناموفق بودند؛ '+lastError);
+ throw Error('تمام مسیرهای عمومی Binance ناموفق بودند؛ '+lastError);
 }
 let cryptoListRequestId=0;
 async function loadTopCryptoSymbols(){
