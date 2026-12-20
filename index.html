@@ -1532,12 +1532,21 @@ function simulateMonteCarloPaths(sample,risk,horizon,runs,initial,seed){
  }
  return{finals,dds,ruinCount,lossEndCount};
 }
+function validateMonteCarloSettings(risk,horizon,runs,initial,sample){
+ const errors=[];
+ if(!(Number.isFinite(risk)&&risk>=.1&&risk<=5))errors.push('ریسک هر معامله باید بین ۰٫۱ تا ۵ درصد باشد.');
+ if(!(Number.isInteger(horizon)&&horizon>=20&&horizon<=1000))errors.push('افق شبیه‌سازی باید عدد صحیح بین ۲۰ تا ۱۰۰۰ معامله باشد.');
+ if(![500,1000,3000].includes(runs))errors.push('تعداد مسیرهای شبیه‌سازی باید ۵۰۰، ۱۰۰۰ یا ۳۰۰۰ باشد.');
+ if(!(Number.isFinite(initial)&&initial>0))errors.push('موجودی اولیه باید عددی و مثبت باشد.');
+ if(!Array.isArray(sample)||sample.length<10||!sample.every(x=>Number.isFinite(x)&&Math.abs(x)<=100))errors.push('حداقل ۱۰ نتیجه R معتبر با قدرمطلق حداکثر ۱۰۰ لازم است.');
+ return{valid:errors.length===0,errors};
+}
 function runMonteCarlo(){
  if(staleCryptoData){$('monteCarloReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ شبیه‌سازی مونت‌کارلو با داده تازه اجرا می‌شود.';return;}
  const out=$('monteCarloReport'),sample=lastPortfolioR.filter(Number.isFinite);
- if(sample.length<10){out.textContent='برای شبیه‌سازی حداقل ۱۰ معامله بسته‌شده با R معتبر لازم است. ابتدا بک‌تست سبدی را اجرا کن.';return}
  const risk=Number($('mcRiskPct').value),horizon=Number($('mcHorizon').value),runs=Number($('mcRuns').value),initial=Number($('btBalance').value);
- if(!(risk>0&&risk<=5&&horizon>=20&&horizon<=1000&&initial>0)){out.textContent='تنظیمات مونت‌کارلو معتبر نیست؛ ریسک ۰٫۱ تا ۵٪ و افق ۲۰ تا ۱۰۰۰ معامله باشد.';return}
+ const settings=validateMonteCarloSettings(risk,horizon,runs,initial,sample);
+ if(!settings.valid){out.textContent=settings.errors.join(' ');return}
  let seed=2166136261;for(const x of sample)seed=Math.imul(seed^Math.round(x*1e6),16777619)>>>0;
  const result=simulateMonteCarloPaths(sample,risk,horizon,runs,initial,seed),finals=result.finals,dds=result.dds;
  const quant=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*p))]};
@@ -1654,6 +1663,11 @@ function runBacktestHealthChecks(){
  add('آستانه زیان روزانه ۳٪ با سود و زیان شناور',dailyLossLimitHit(970,1000)&&!dailyLossLimitHit(971,1000)&&dailyLossLimitHit(969,1000),'افت ۳٪ حساب، چه تحقق‌یافته و چه شناور، باید ورود جدید را متوقف کند.');
  if(dailyToggle)dailyToggle.checked=oldDaily;if(dailyPct)dailyPct.value=oldDailyPct??'3';
 
+ add('رد ریسک مونت‌کارلو کمتر از ۰٫۱٪',!validateMonteCarloSettings(.05,100,1000,10000,Array(10).fill(1)).valid,'ریسک خارج از حداقل مجاز پذیرفته نمی‌شود.');
+ add('رد افق غیرصحیح مونت‌کارلو',!validateMonteCarloSettings(1,20.5,1000,10000,Array(10).fill(1)).valid,'تعداد معاملات فرضی باید عدد صحیح باشد.');
+ add('رد تعداد مسیر غیرمجاز مونت‌کارلو',!validateMonteCarloSettings(1,100,700,10000,Array(10).fill(1)).valid,'فقط گزینه‌های ۵۰۰، ۱۰۰۰ و ۳۰۰۰ مسیر پذیرفته می‌شوند.');
+ add('رد نمونه R پرت یا غیرمعتبر',!validateMonteCarloSettings(1,100,1000,10000,[...Array(9).fill(1),101]),'نمونه‌های ناقص یا دارای مقدار پرت غیرواقعی رد می‌شوند.');
+ add('پذیرش تنظیمات کامل مونت‌کارلو',validateMonteCarloSettings(.1,20,500,10000,Array(10).fill(1)).valid,'کمینه ریسک و افق مجاز با تعداد مسیر مجاز پذیرفته می‌شود.');
  const healthRiskIds=['btDailyGuard','btDailyLossPct','btLossGuard','btMaxLossStreak','btLossCooldown','btPartialEnabled','btPartialPct'];
  const healthRiskEls=healthRiskIds.map(id=>$(id)),healthRiskOld=healthRiskEls.map(el=>el?{checked:el.checked,value:el.value}:null);
  try{
