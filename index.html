@@ -468,10 +468,11 @@ function draw(a,z=null,trades=[]){
  const last=visible.at(-1),pad=(hi0-lo0)*.16||Math.abs(last.c)*.001,lo=lo0-pad,hi=hi0+pad,range=hi-lo||1;
  const plotW=w-12,slots=windowed.count||visible.length,step=plotW/slots,py=v=>h-12-(v-lo)/range*(h-24),px=i=>(windowed.offset+i)*step;
  const cw=Math.max(2,Math.min(9,step*.62));
- const channelSignal=channelBreakoutAnalysis();
+ const channelSignal=staleCryptoData?null:channelBreakoutAnalysis();
  const signalPanel=$('channelTradeSignal');
  if(signalPanel){
-  if(!channelSignal)signalPanel.textContent=manualChannel?'کانال ثبت‌شده آماده بررسی است.':'پیشنهاد خودکار فقط پیش‌نمایش است؛ برای تحلیل شکست و پولبک، ابتدا آن را اعمال یا کانال را دستی ثبت کن.';
+  if(staleCryptoData)signalPanel.textContent='داده ذخیره‌شده و غیرزنده است؛ تحلیل شکست کانال و سیگنال آن غیرفعال است.';
+  else if(!channelSignal)signalPanel.textContent=manualChannel?'کانال ثبت‌شده آماده بررسی است.':'پیشنهاد خودکار فقط پیش‌نمایش است؛ برای تحلیل شکست و پولبک، ابتدا آن را اعمال یا کانال را دستی ثبت کن.';
   else if(channelSignal.state==='confirmed')signalPanel.textContent=channelSignal.message+' · ورود: '+channelSignal.entry.toPrecision(7)+' · حد ضرر: '+channelSignal.stop.toPrecision(7)+' · هدف: '+channelSignal.target.toPrecision(7);
   else signalPanel.textContent=channelSignal.message;
  }
@@ -1133,6 +1134,7 @@ function simulateOOSCostCase(name,split,mode,sl,tp,mult,rr,fee,initial,riskPct){
  return{count:trades.length,net:trades.reduce((a,t)=>a+t.pnl,0),wr:trades.length?wins.length/trades.length*100:0,pf:grossLoss?grossWin/grossLoss:grossWin?'∞':'—',ddPct:maxDDPct};
 }
 function runOutOfSampleBacktests(){
+ if(staleCryptoData){$('outOfSampleReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای ارزیابی خارج از نمونه داده تازه بارگذاری کن.';return;}
  const report=$('outOfSampleReport');
  const dataCheck=validateBacktestBars(bars,160);
  if(!dataCheck.valid){report.textContent='ارزیابی خارج از نمونه متوقف شد: '+dataCheck.errors.join(' ');return}
@@ -1481,6 +1483,7 @@ function simulateMonteCarloPaths(sample,risk,horizon,runs,initial,seed){
  return{finals,dds,ruinCount,lossEndCount};
 }
 function runMonteCarlo(){
+ if(staleCryptoData){$('monteCarloReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ شبیه‌سازی مونت‌کارلو با داده تازه اجرا می‌شود.';return;}
  const out=$('monteCarloReport'),sample=lastPortfolioR.filter(Number.isFinite);
  if(sample.length<10){out.textContent='برای شبیه‌سازی حداقل ۱۰ معامله بسته‌شده با R معتبر لازم است. ابتدا بک‌تست سبدی را اجرا کن.';return}
  const risk=Number($('mcRiskPct').value),horizon=Number($('mcHorizon').value),runs=Number($('mcRuns').value),initial=Number($('btBalance').value);
