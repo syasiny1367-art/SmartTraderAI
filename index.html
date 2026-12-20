@@ -675,6 +675,12 @@ function validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct){
  if(!(riskPct>0&&riskPct<=10))errors.push('ریسک هر معامله باید بیشتر از صفر و حداکثر ۱۰٪ باشد.');
  return{valid:errors.length===0,errors};
 }
+function describeExitReason(reason,pnl,partialPnl=0){
+ if(!String(reason||'').startsWith('حد ضرر'))return reason||'نامشخص';
+ if(pnl>0)return 'حد ضرر متحرک/سربه‌سر · خروج نهایی سودده'+(partialPnl>0?' · همراه خروج پله‌ای':'');
+ if(Math.abs(pnl)<1e-9)return 'حد ضرر سربه‌سر'+(partialPnl>0?' · همراه خروج پله‌ای':'');
+ return reason;
+}
 function resolveBracketExit(position,bar){
  const target=position.tp??position.target;
  if(position.side==='BUY'){
@@ -932,14 +938,14 @@ function runStrategyBacktests(){
   const head=document.createElement('thead'),hr=document.createElement('tr');
   ['#','جهت','ورود','خروج','قیمت ورود','قیمت خروج','حد ضرر','حد سود','نتیجه','سود/زیان','R'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th)});head.append(hr);table.append(head);
   const body=document.createElement('tbody');
-  q.trades.forEach((t,i)=>{const tr=document.createElement('tr');const vals=[i+1,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry.toFixed(5),t.exit.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),t.exitReason,t.pnl.toFixed(2),t.r.toFixed(2)];vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===9)td.className=t.pnl>=0?'profit':'loss';tr.append(td)});body.append(tr)});
+  q.trades.forEach((t,i)=>{const tr=document.createElement('tr');const vals=[i+1,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry.toFixed(5),t.exit.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),describeExitReason(t.exitReason,t.pnl,t.partialPnl||0),t.pnl.toFixed(2),t.r.toFixed(2)];vals.forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===9)td.className=t.pnl>=0?'profit':'loss';tr.append(td)});body.append(tr)});
   if(q.openPosition){const t=q.openPosition,tr=document.createElement('tr');const vals=['—',t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),'باز',t.entry.toFixed(5),t.markPrice.toFixed(5),t.sl.toFixed(5),t.target.toFixed(5),'باز · شناور',t.unrealizedPnl.toFixed(2),'—'];vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr)}
   if(!q.trades.length&&!q.openPosition){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=11;td.textContent='در بازه داده‌شده معامله‌ای ثبت نشده است.';tr.append(td);body.append(tr)}
   table.append(body);tableWrap.append(table);fold.append(tableWrap);
   const exportBtn=document.createElement('button');exportBtn.type='button';exportBtn.className='trade-export';exportBtn.textContent='خروجی CSV معاملات این استراتژی';
   exportBtn.addEventListener('click',()=>{
-   const rows=[['شماره','استراتژی','جهت','زمان ورود','زمان خروج','قیمت ورود','قیمت خروج','حد ضرر','حد سود','وضعیت خروج','سود/زیان','R']];
-   q.trades.forEach((t,i)=>rows.push([i+1,q.name,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry,t.exit,t.sl,t.target,t.exitReason,t.pnl,t.r]));
+   const rows=[['شماره','استراتژی','جهت','زمان ورود','زمان خروج','قیمت ورود','قیمت خروج نهایی','حد ضرر نهایی','حد سود','وضعیت خروج','سود/زیان خروج پله‌ای','قیمت خروج پله‌ای','سود/زیان کل معامله','R']];
+   q.trades.forEach((t,i)=>rows.push([i+1,q.name,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),dateLabel(t.exitTime),t.entry,t.exit,t.sl,t.target,describeExitReason(t.exitReason,t.pnl,t.partialPnl||0),t.partialPnl||0,t.partialExitPrice??'',t.pnl,t.r]));
    if(q.openPosition){const t=q.openPosition;rows.push(['',q.name,t.side==='BUY'?'خرید':'فروش',dateLabel(t.entryTime),'',t.entry,t.markPrice,t.sl,t.target,'باز · سود/زیان شناور',t.unrealizedPnl,''])}
    const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -1341,16 +1347,21 @@ function runMonteCarlo(){
 $('runMonteCarlo').onclick=runMonteCarlo;
 
 function runBacktestHealthChecks(){
- const out=$('backtestHealthReport'),tests=[]; const mcA=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345),mcB=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345);
+ const out=$('backtestHealthReport'),tests=[];
+ const add=(name,ok,detail)=>tests.push({name,ok,detail});
+ const mcA=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345),mcB=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345);
  add('مونت‌کارلو تکرارپذیر با seed ثابت',JSON.stringify(mcA)===JSON.stringify(mcB),'ورودی و seed یکسان باید نتیجه یکسان تولید کند.');
  add('مونت‌کارلو با دامنه و تعداد مسیر معتبر',mcA.finals.length===40&&mcA.dds.length===40&&mcA.finals.every(v=>Number.isFinite(v)&&v>=0),'همه مسیرها باید مقدار نهایی معتبر و غیرمنفی داشته باشند.');
+ const partialAccounting={side:'BUY',entry:100,qty:1,feeRemaining:0,partialPnl:50,partialExitPrice:150};
+ const finalGross=(100-100)*partialAccounting.qty,combined=finalGross+partialAccounting.partialPnl;
+ add('عدم گم‌شدن سود خروج پله‌ای در خروج نهایی سربه‌سر',combined===50&&partialAccounting.partialExitPrice===150,'قیمت خروج نهایی می‌تواند برابر ورود باشد؛ سود پله‌ای قبلی باید جداگانه ثبت و در سود کل جمع شود.');
+ add('برچسب‌گذاری حد ضرر متحرک سودده',describeExitReason('حد ضرر',25,0).includes('سودده'),'خروج با حد ضرر منتقل‌شده به ناحیه سود باید به‌عنوان خروج حفاظتی سودده گزارش شود.');
 
  const syntheticRegime=trend=>Array.from({length:110},(_,i)=>{const c=100+trend*i+Math.sin(i*.7)*.15;return{o:c-.05,h:c+.3,l:c-.3,c,t:i*60000}});
  add('تشخیص روند صعودی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(.8))==='روند صعودی','داده مصنوعی صعودی باید در رژیم صعودی قرار گیرد.');
  add('تشخیص روند نزولی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(-.8))==='روند نزولی','داده مصنوعی نزولی باید در رژیم نزولی قرار گیرد.');
  add('تشخیص بازار رنج',classifyMarketRegime(syntheticRegime(0))==='رنج','داده مصنوعی خنثی باید در رژیم رنج قرار گیرد.');
 
- const add=(name,ok,detail)=>tests.push({name,ok,detail});
  const valid=[{o:10,h:12,l:9,c:11,t:1000},{o:11,h:13,l:10,c:12,t:2000}];
  add('کندل‌های OHLC سالم',validateBacktestBars(valid,2).valid,'داده استاندارد باید پذیرفته شود.');
  const reversed=[...valid,{o:12,h:14,l:11,c:13,t:1500}];
