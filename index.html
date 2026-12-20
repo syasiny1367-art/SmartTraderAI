@@ -1264,8 +1264,9 @@ function runPortfolioBacktest(){
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),mult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
  const settingsCheck=validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct);
  if(!settingsCheck.valid){report.textContent=settingsCheck.errors.join(' ');return}
- const capPct=Math.max(.5,Math.min(10,Number($('btPortfolioRiskCap')?.value)||2));
- const exposureCapPct=Math.max(50,Math.min(1000,Number($('btPortfolioExposureCap')?.value)||300));
+ const capPct=Number($('btPortfolioRiskCap')?.value??2);
+ const exposureCapPct=Number($('btPortfolioExposureCap')?.value??300);
+ if(!(Number.isFinite(capPct)&&capPct>=.5&&capPct<=10&&Number.isFinite(exposureCapPct)&&exposureCapPct>=50&&exposureCapPct<=1000)){report.textContent='تنظیمات سقف ریسک کل باید بین ۰٫۵ تا ۱۰ درصد و سقف ارزش اسمی بین ۵۰ تا ۱۰۰۰ درصد سرمایه باشد.';return;}
  const names=['RSI + EMA','واگرایی RSI','سوییپ نقدینگی','BOS / CHoCH','مومنتوم MACD'];
  const positions={},lastEntries={},trades=[],equityCurve=[];
  let equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial;
