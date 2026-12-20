@@ -783,12 +783,13 @@ async function loadTopCryptoSymbols(){
  if(market!=='crypto')return;
  const sel=$('symbol'),previous=sel.value;
  try{
-  const rows=await fetchBinanceJson('/api/v3/ticker/24hr');
-  if(!Array.isArray(rows))throw Error('پاسخ فهرست نمادها آرایه نیست');
+  const [rows,exchange]=await Promise.all([fetchBinanceJson('/api/v3/ticker/24hr'),fetchBinanceJson('/api/v3/exchangeInfo')]);
+  if(!Array.isArray(rows)||!exchange||!Array.isArray(exchange.symbols))throw Error('پاسخ اطلاعات بازار Binance ناقص است');
   if(requestId!==cryptoListRequestId||market!=='crypto')return;
+  const tradable=new Set(exchange.symbols.filter(x=>x.status==='TRADING'&&x.quoteAsset==='USDT'&&x.isSpotTradingAllowed!==false).map(x=>x.symbol));
   const excluded=/(UP|DOWN|BULL|BEAR|[0-9]+L|[0-9]+S)USDT$/;
   const stable=new Set(['USDCUSDT','FDUSDUSDT','TUSDUSDT','USDPUSDT','DAIUSDT','USDEUSDT','EURUSDT']);
-  const top=rows.filter(x=>/^[A-Z0-9]+USDT$/.test(x.symbol)&&!excluded.test(x.symbol)&&!stable.has(x.symbol)&&Number.isFinite(+x.quoteVolume)&&+x.quoteVolume>0).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,50).map(x=>x.symbol);
+  const top=rows.filter(x=>tradable.has(x.symbol)&&/^[A-Z0-9]+USDT$/.test(x.symbol)&&!excluded.test(x.symbol)&&!stable.has(x.symbol)&&Number.isFinite(+x.quoteVolume)&&+x.quoteVolume>0).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,50).map(x=>x.symbol);
   if(top.length<50)throw Error('تعداد نمادهای معتبر کمتر از ۵۰ است');
   sel.replaceChildren(...top.map(symbol=>{const o=document.createElement('option');o.value=symbol;o.textContent=symbol;return o}));
   sel.value=top.includes(previous)?previous:top.includes('BTCUSDT')?'BTCUSDT':top[0];
