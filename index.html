@@ -930,7 +930,7 @@ async function loadLiveMarket(){
 async function loadLiveCrypto(){return loadLiveMarket()}
 
 function runBacktest(){
- if(staleCryptoData){$('btReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای بک‌تست داده تازه یا فایل تاریخی معتبر بارگذاری کن.';return;}}
+ if(staleCryptoData){$('btReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای بک‌تست داده تازه یا فایل تاریخی معتبر بارگذاری کن.';return;}
  const dataCheck=validateBacktestBars(bars,100);if(!dataCheck.valid){$('btReport').textContent='بک‌تست متوقف شد: '+dataCheck.errors.join(' ');return}
  if(!bars||bars.length<100){$('btReport').textContent='داده کافی نیست؛ حداقل ۱۰۰ کندل بارگذاری یا دریافت کن.';return}
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),atrMult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
@@ -1018,7 +1018,7 @@ function strategyBacktestSignal(hist,strategy){
  return null;
 }
 function runStrategyBacktests(){
- if(staleCryptoData){$('strategyBTReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای بک‌تست داده تازه یا فایل تاریخی معتبر بارگذاری کن.';return;}}
+ if(staleCryptoData){$('strategyBTReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای بک‌تست داده تازه یا فایل تاریخی معتبر بارگذاری کن.';return;}
  const report=$('strategyBTReport');
  const dataCheck=validateBacktestBars(bars,120);if(!dataCheck.valid){report.textContent='بک‌تست متوقف شد: '+dataCheck.errors.join(' ');return}
  if(!bars||bars.length<120){report.textContent='برای مقایسه مستقل حداقل ۱۲۰ کندل لازم است.';return}
@@ -1232,7 +1232,7 @@ $('runOOS').onclick=runOutOfSampleBacktests;
 function portfolioOpenRisk(positions,names){return names.reduce((sum,n)=>{const p=positions[n];if(!p)return sum;const distance=p.side==='BUY'?Math.max(0,p.entry-p.sl):Math.max(0,p.sl-p.entry);return sum+distance*p.qty+(p.feeRemaining??0)},0);}
 function portfolioHasConflictingSignals(candidates){return candidates.some(x=>x.side==='BUY')&&candidates.some(x=>x.side==='SELL');}
 function runPortfolioBacktest(){
- if(staleCryptoData){$('portfolioBTReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای بک‌تست داده تازه یا فایل تاریخی معتبر بارگذاری کن.';return;}}
+ if(staleCryptoData){$('portfolioBTReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای بک‌تست داده تازه یا فایل تاریخی معتبر بارگذاری کن.';return;}
  const report=$('portfolioBTReport');
  const dataCheck=validateBacktestBars(bars,120);
  if(!dataCheck.valid){report.textContent='بک‌تست سبدی متوقف شد: '+dataCheck.errors.join(' ');return}
@@ -1335,7 +1335,7 @@ function classifyMarketRegime(hist){
  return 'گذار/نامشخص';
 }
 function runRegimeRobustness(){
- if(staleCryptoData){$('regimeBTReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای ارزیابی رژیم بازار داده تازه بارگذاری کن.';return;}}
+ if(staleCryptoData){$('regimeBTReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای ارزیابی رژیم بازار داده تازه بارگذاری کن.';return;}
  const out=$('regimeBTReport'),check=validateBacktestBars(bars,160);
  if(!check.valid){out.textContent='ارزیابی رژیم متوقف شد: '+check.errors.join(' ');return}
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),mult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
@@ -1386,7 +1386,7 @@ $('runRegimeBT').onclick=runRegimeRobustness;
 
 
 function runWalkForward(){
- if(staleCryptoData){$('walkForwardReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای آزمون Walk-Forward داده تازه بارگذاری کن.';return;}}
+ if(staleCryptoData){$('walkForwardReport').textContent='داده ذخیره‌شده فقط برای مشاهده است؛ برای آزمون Walk-Forward داده تازه بارگذاری کن.';return;}
  const out=$('walkForwardReport'),check=validateBacktestBars(bars,200);
  if(!check.valid){out.textContent='Walk-Forward متوقف شد: '+check.errors.join(' ');return}
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),mult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
