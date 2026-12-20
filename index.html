@@ -1231,33 +1231,39 @@ function runRegimeRobustness(){
 $('runRegimeBT').onclick=runRegimeRobustness;
 
 
+function simulateMonteCarloPaths(sample,risk,horizon,runs,initial,seed){
+ let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const finals=[],dds=[];let ruinCount=0,lossEndCount=0;
+ for(let k=0;k<runs;k++){
+  let eq=initial,peak=initial,maxDD=0,ruined=false;
+  for(let j=0;j<horizon;j++){
+   const r=sample[Math.floor(rand()*sample.length)],factor=1+(risk/100)*r;
+   eq=Math.max(0,eq*factor);peak=Math.max(peak,eq);maxDD=Math.max(maxDD,peak>0?(peak-eq)/peak*100:100);
+   if(eq<=initial*.7)ruined=true;
+  }
+  finals.push(eq);dds.push(maxDD);if(ruined)ruinCount++;if(eq<initial)lossEndCount++;
+ }
+ return{finals,dds,ruinCount,lossEndCount};
+}
 function runMonteCarlo(){
  const out=$('monteCarloReport'),sample=lastPortfolioR.filter(Number.isFinite);
  if(sample.length<10){out.textContent='برای شبیه‌سازی حداقل ۱۰ معامله بسته‌شده با R معتبر لازم است. ابتدا بک‌تست سبدی را اجرا کن.';return}
  const risk=Number($('mcRiskPct').value),horizon=Number($('mcHorizon').value),runs=Number($('mcRuns').value),initial=Number($('btBalance').value);
  if(!(risk>0&&risk<=5&&horizon>=20&&horizon<=1000&&initial>0)){out.textContent='تنظیمات مونت‌کارلو معتبر نیست؛ ریسک ۰٫۱ تا ۵٪ و افق ۲۰ تا ۱۰۰۰ معامله باشد.';return}
  let seed=2166136261;for(const x of sample)seed=Math.imul(seed^Math.round(x*1e6),16777619)>>>0;
- const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const finals=[],dds=[],ruins=[],lossEnds=[];let totalTrades=0;
- for(let k=0;k<runs;k++){
-  let eq=initial,peak=initial,maxDD=0,ruined=false;
-  for(let j=0;j<horizon;j++){
-   const r=sample[Math.floor(rand()*sample.length)],factor=1+(risk/100)*r;
-   eq=Math.max(0,eq*factor);peak=Math.max(peak,eq);maxDD=Math.max(maxDD,peak>0?(peak-eq)/peak*100:100);totalTrades++;
-   if(eq<=initial*.7)ruined=true;
-  }
-  finals.push(eq);dds.push(maxDD);if(ruined)ruins.push(1);if(eq<initial)lossEnds.push(1);
- }
+ const result=simulateMonteCarloPaths(sample,risk,horizon,runs,initial,seed),finals=result.finals,dds=result.dds;
  const quant=(a,p)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor((b.length-1)*p))]};
  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
- const money=x=>x.toLocaleString('en-US',{maximumFractionDigits:2});
- const pct=x=>x.toFixed(1)+'٪';
- out.innerHTML='<b>نتایج مونت‌کارلو · '+runs.toLocaleString('en-US')+' مسیر فرضی</b><div class="metrics"><div class="metric"><span>میانه ارزش پایانی</span><b>'+money(quant(finals,.5))+'</b></div><div class="metric"><span>صدک پنجم ارزش پایانی</span><b>'+money(quant(finals,.05))+'</b></div><div class="metric"><span>صدک ۹۵ ارزش پایانی</span><b>'+money(quant(finals,.95))+'</b></div><div class="metric"><span>میانگین بیشینه افت سرمایه</span><b>'+pct(avg(dds))+'</b></div><div class="metric"><span>احتمال افت از سرمایه اولیه بیش از ۳۰٪</span><b>'+pct(ruins.length/runs*100)+'</b></div><div class="metric"><span>احتمال پایان زیر سرمایه اولیه</span><b>'+pct(lossEnds.length/runs*100)+'</b></div></div><div class="detail">ورودی: '+sample.length+' معامله واقعیِ بک‌تست، ریسک فرضی '+risk+'٪ از موجودی جاری در هر معامله، افق '+horizon+' معامله. نمونه‌ها با جایگذاری و با ترتیب تصادفی بازنمونه‌گیری شده‌اند. عددها برآورد آماری از همین نمونه‌اند، نه احتمال قطعی آینده.</div><div class="detail">محدودیت مهم: این مدل هم‌بستگی معاملات، خوشه‌بندی زیان‌ها، تغییر رژیم، لغزش فراتر از نمونه، معاملات هم‌زمان و سقف ریسک سبد را بازسازی نمی‌کند؛ بنابراین احتمال افت ۳۰٪ یک شاخص سناریویی ساده است، نه پیش‌بینی احتمال ورشکستگی. اگر تعداد معاملات کم یا نمونه غیرنماینده باشد، نتیجه ناپایدار است.</div>';
+ const money=x=>x.toLocaleString('en-US',{maximumFractionDigits:2}),pct=x=>x.toFixed(1)+'٪';
+ out.innerHTML='<b>نتایج مونت‌کارلو · '+runs.toLocaleString('en-US')+' مسیر فرضی</b><div class="metrics"><div class="metric"><span>میانه ارزش پایانی</span><b>'+money(quant(finals,.5))+'</b></div><div class="metric"><span>صدک پنجم ارزش پایانی</span><b>'+money(quant(finals,.05))+'</b></div><div class="metric"><span>صدک ۹۵ ارزش پایانی</span><b>'+money(quant(finals,.95))+'</b></div><div class="metric"><span>میانگین بیشینه افت سرمایه</span><b>'+pct(avg(dds))+'</b></div><div class="metric"><span>احتمال افت از سرمایه اولیه بیش از ۳۰٪</span><b>'+pct(result.ruinCount/runs*100)+'</b></div><div class="metric"><span>احتمال پایان زیر سرمایه اولیه</span><b>'+pct(result.lossEndCount/runs*100)+'</b></div></div><div class="detail">ورودی: '+sample.length+' معامله واقعیِ بک‌تست، ریسک فرضی '+risk+'٪ از موجودی جاری در هر معامله، افق '+horizon+' معامله. نمونه‌ها با جایگذاری و با ترتیب تصادفی بازنمونه‌گیری شده‌اند. عددها برآورد آماری از همین نمونه‌اند، نه احتمال قطعی آینده.</div><div class="detail">محدودیت مهم: این مدل هم‌بستگی معاملات، خوشه‌بندی زیان‌ها، تغییر رژیم، لغزش فراتر از نمونه، معاملات هم‌زمان و سقف ریسک سبد را بازسازی نمی‌کند؛ بنابراین احتمال افت ۳۰٪ یک شاخص سناریویی ساده است، نه پیش‌بینی احتمال ورشکستگی. اگر تعداد معاملات کم یا نمونه غیرنماینده باشد، نتیجه ناپایدار است.</div>';
 }
 $('runMonteCarlo').onclick=runMonteCarlo;
 
 function runBacktestHealthChecks(){
- const out=$('backtestHealthReport'),tests=[];
+ const out=$('backtestHealthReport'),tests=[]; const mcA=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345),mcB=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345);
+ add('مونت‌کارلو تکرارپذیر با seed ثابت',JSON.stringify(mcA)===JSON.stringify(mcB),'ورودی و seed یکسان باید نتیجه یکسان تولید کند.');
+ add('مونت‌کارلو با دامنه و تعداد مسیر معتبر',mcA.finals.length===40&&mcA.dds.length===40&&mcA.finals.every(v=>Number.isFinite(v)&&v>=0),'همه مسیرها باید مقدار نهایی معتبر و غیرمنفی داشته باشند.');
+
  const syntheticRegime=trend=>Array.from({length:110},(_,i)=>{const c=100+trend*i+Math.sin(i*.7)*.15;return{o:c-.05,h:c+.3,l:c-.3,c,t:i*60000}});
  add('تشخیص روند صعودی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(.8))==='روند صعودی','داده مصنوعی صعودی باید در رژیم صعودی قرار گیرد.');
  add('تشخیص روند نزولی بدون نگاه به آینده',classifyMarketRegime(syntheticRegime(-.8))==='روند نزولی','داده مصنوعی نزولی باید در رژیم نزولی قرار گیرد.');
