@@ -951,7 +951,7 @@ async function loadLiveMarket(){
    if(a.length<55) throw Error('کندل بسته‌شده کافی نیست؛ '+a.length+' کندل معتبر دریافت شد.');
    const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
    if(!isCryptoBarFresh(a[a.length-1],interval))throw Error('آخرین کندل دریافتی برای این بازه قدیمی است؛ از داده کهنه سیگنال ساخته نشد.');
-   staleCryptoData=false; show(a); saveCryptoBarsCache(symbol,interval,a); const lastClosed=new Date(a[a.length-1].t).toLocaleString('fa-IR'); $('priceNote').textContent='داده زنده Binance · '+a.length+' کندل بسته‌شده · آخرین کندل: '+lastClosed+' · کندل ناتمام در تحلیل وارد نمی‌شود.';
+   staleCryptoData=false; show(a); runBacktest(); saveCryptoBarsCache(symbol,interval,a); const lastClosed=new Date(a[a.length-1].t).toLocaleString('fa-IR'); $('priceNote').textContent='داده زنده Binance · '+a.length+' کندل بسته‌شده · آخرین کندل: '+lastClosed+' · کندل ناتمام در تحلیل وارد نمی‌شود.';
    $('source').textContent='منبع داده: Binance public market-data API. داده فقط برای تحلیل است و سفارش واقعی ثبت نمی‌کند.';
   }catch(e){if(requestId!==marketRequestId)return;const cached=readCryptoBarsCache(symbol,interval);if(cached){staleCryptoData=true;show(cached.bars);const stamp=new Date(cached.savedAt).toLocaleString('fa-IR');$('status').textContent='● داده ذخیره‌شده؛ اتصال زنده برقرار نیست';$('priceNote').textContent='هشدار: این داده زنده نیست. آخرین دریافت موفق: '+stamp+' · فاصله از دریافت: '+describeCryptoCacheAge(cached.savedAt)+' · فقط برای مشاهده؛ پیش از هر تصمیم معاملاتی اتصال زنده را بررسی کن. خطای شبکه: '+e.message;$('source').textContent='منبع: حافظه محلی همین گوشی؛ قیمت‌ها ممکن است قدیمی باشند و سیگنال قابل اتکا برای معامله زنده نیست.';}else{$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}}
   return;
@@ -967,7 +967,7 @@ async function loadLiveMarket(){
   const a=parseBiquoteClosedBars(data?.bars);
   if(a.length<55) throw Error('کندل بسته‌شده معتبر کافی دریافت نشد: '+a.length);
   const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
-  show(a);
+  show(a);runBacktest();
   $('priceNote').textContent='منبع Biquote · '+symbol+' · '+interval+' · '+a.length+' کندل بسته‌شده · زمان UTC';
   $('source').textContent='داده زنده از فید MetaTrader 5 از طریق Biquote؛ قیمت‌ها مظنه CFD/کارگزار هستند، نه قیمت رسمی بورس. کندل باز برای جلوگیری از سیگنال ناپایدار حذف شده است.';
   $('status').textContent='● اتصال داده برقرار شد';
@@ -1718,4 +1718,23 @@ function runBacktestHealthChecks(){
 }
 $('runBacktestHealth').onclick=runBacktestHealthChecks;
 $('runStrategyBT').onclick=runStrategyBacktests;
+
+// دریافت دوره‌ای داده و اجرای خودکار بک‌تست؛ فقط تا وقتی برنامه در مرورگر فعال است.
+const AUTO_MARKET_REFRESH_MS=60000;
+let autoMarketRefreshTimer=null,autoMarketRefreshBusy=false;
+function scheduleAutoMarketRefresh(delay=AUTO_MARKET_REFRESH_MS){
+ if(autoMarketRefreshTimer!==null)clearTimeout(autoMarketRefreshTimer);
+ autoMarketRefreshTimer=setTimeout(async()=>{
+  if(document.visibilityState==='visible'&&!autoMarketRefreshBusy){
+   autoMarketRefreshBusy=true;
+   try{if(market==='crypto')await loadTopCryptoSymbols();await loadLiveMarket();}
+   finally{autoMarketRefreshBusy=false;}
+  }
+  scheduleAutoMarketRefresh();
+ },delay);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible')scheduleAutoMarketRefresh(1200);
+});
+scheduleAutoMarketRefresh(2500);
 </script></body></html>
