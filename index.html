@@ -978,8 +978,8 @@ function runBacktest(){
  let trades=[],position=null,equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,maxLossStreak=0;
  let previousRSI=null,armedBuy=true,armedSell=true,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial,dailyPauses=0;
  for(let i=60;i<bars.length;i++){
-  const dk=new Date(bars[i].t).toISOString().slice(0,10);if(dk!==dailyKey){dailyKey=dk;dayStartEquity=equity; }
-  const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14),b=bars[i];
+  const b=bars[i],dk=backtestDayKey(b.t);if(dk!==dailyKey){dailyKey=dk;const openingFloat=position?((position.side==='BUY'?b.o-position.entry:position.entry-b.o)*position.qty-(position.feeRemaining??fee)):0;dayStartEquity=equity+openingFloat;}
+  const hist=bars.slice(0,i+1),cl=hist.map(x=>x.c),r=RSI(cl),e20=EMA(cl,20),e50=EMA(cl,50),atrNow=ATR(hist,14);
   if(position){
    let resolved=resolveBracketExit(position,b);if(!resolved||!resolved.reason.startsWith('حد ضرر')){const partialPnl=takePartialAtOneR(position,b,fee);if(partialPnl){equity+=partialPnl;peak=Math.max(peak,equity);}advancePositionProtection(position,b,atrNow,fee);advanceSwingStop(position,hist,atrNow);}const exit=resolved?.exit??null,reason=resolved?.reason??'';
    if(exit!==null){
@@ -994,7 +994,7 @@ function runBacktest(){
   }
   if(r!==null&&previousRSI!==null){
    if(r>30)armedBuy=true;if(r<80)armedSell=true;
-   if(!position&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&(!$('btDailyGuard')?.checked||equity>dayStartEquity*(1-Math.max(.5,Math.min(20,Number($('btDailyLossPct')?.value)||3))/100))){
+   if(!position&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyLossLimitHit(adversePositionEquity(equity,position,b),dayStartEquity)){
     let side=null;
     if(armedBuy&&previousRSI>30&&r>=10&&r<=30&&e20>e50&&b.c>e20)side='BUY';
     if(armedSell&&previousRSI<80&&r>=80&&r<=100&&e20<e50&&b.c<e20)side='SELL';
@@ -1029,6 +1029,8 @@ $('refresh').onclick=loadLiveMarket;$('refresh').textContent='دریافت / ت�
 
 
 function dailyLossLimitHit(currentEquity,dayStart){const limit=Math.max(.5,Math.min(20,Number($('btDailyLossPct')?.value)||3));return !!$('btDailyGuard')?.checked&&currentEquity<=dayStart*(1-limit/100);}
+function backtestDayKey(timestamp){return Number.isFinite(timestamp)&&timestamp>0?new Date(timestamp).toISOString().slice(0,10):'زمان-نامشخص';}
+function adversePositionEquity(equity,position,bar){if(!position||!bar)return equity;const adverse=position.side==='BUY'?bar.l:bar.h;return equity+(position.side==='BUY'?adverse-position.entry:position.entry-adverse)*position.qty-(position.feeRemaining??0);}
 function isStrategySignalCoolingDown(side,index,lastSide,lastIndex){return !!side&&side===lastSide&&Number.isFinite(lastIndex)&&index-lastIndex<=1;}
 function strategyBacktestSignal(hist,strategy){
  const c=hist.map(x=>x.c),r=RSI(c),e20=EMA(c,20),e50=EMA(c,50),m=EMA(c,12)-EMA(c,26),prevM=EMA(c.slice(0,-1),12)-EMA(c.slice(0,-1),26),last=hist.at(-1),prev=hist.at(-2);
@@ -1566,6 +1568,9 @@ function runBacktestHealthChecks(){
  add('مونت‌کارلو با دامنه و تعداد مسیر معتبر',mcA.finals.length===40&&mcA.dds.length===40&&mcA.finals.every(v=>Number.isFinite(v)&&v>=0),'همه مسیرها باید مقدار نهایی معتبر و غیرمنفی داشته باشند.');
  add('اعتبارسنجی دامنه افت سرمایه مونت‌کارلو',mcA.dds.every(v=>Number.isFinite(v)&&v>=0&&v<=100),'افت سرمایه هر مسیر باید بین صفر تا ۱۰۰ درصد باشد.');
  add('سازگاری شمارنده‌های سناریوی مونت‌کارلو',Number.isInteger(mcA.ruinCount)&&Number.isInteger(mcA.lossEndCount)&&mcA.ruinCount>=0&&mcA.ruinCount<=40&&mcA.lossEndCount>=0&&mcA.lossEndCount<=40,'تعداد سناریوهای افت شدید و پایان زیان‌ده باید در محدوده تعداد مسیرها باشد.');
+ add('گروه‌بندی ایمن کندل بدون زمان',backtestDayKey(NaN)==='زمان-نامشخص'&&backtestDayKey(0)==='زمان-نامشخص','فایل تاریخی بدون timestamp نباید باعث توقف اجرای بک‌تست شود.');
+ add('محاسبه زیان شناور نامطلوب خرید',Math.abs(adversePositionEquity(1000,{side:'BUY',entry:100,qty:2,feeRemaining:1},{l:95,h:105})-989)<1e-9,'محافظ زیان روزانه باید افت شناور تا کف کندل و هزینه باقی‌مانده را لحاظ کند.');
+ add('محاسبه زیان شناور نامطلوب فروش',Math.abs(adversePositionEquity(1000,{side:'SELL',entry:100,qty:2,feeRemaining:1},{l:95,h:105})-989)<1e-9,'محافظ زیان روزانه برای معامله فروش نیز باید سقف نامطلوب کندل را لحاظ کند.');
  const healthPartialToggle=$('btPartialEnabled'),healthPartialPct=$('btPartialPct'),healthOldPartial=healthPartialToggle?.checked,healthOldPct=healthPartialPct?.value;
  if(healthPartialToggle)healthPartialToggle.checked=true;if(healthPartialPct)healthPartialPct.value='50';
  const healthLongPosition={side:'BUY',entry:100,qty:1,feeRemaining:2,initialRisk:10,sl:90,partialTaken:false,partialPnl:0};
