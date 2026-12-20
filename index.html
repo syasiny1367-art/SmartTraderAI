@@ -681,6 +681,13 @@ function validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct){
  if(!(riskPct>0&&riskPct<=10))errors.push('ریسک هر معامله باید بیشتر از صفر و حداکثر ۱۰٪ باشد.');
  return{valid:errors.length===0,errors};
 }
+function validatePortfolioCaps(){
+ const risk=Number($('btPortfolioRiskCap')?.value??2),exposure=Number($('btPortfolioExposureCap')?.value??300);
+ const errors=[];
+ if(!(Number.isFinite(risk)&&risk>=.5&&risk<=10))errors.push('سقف ریسک کل باید بین ۰٫۵ تا ۱۰ درصد سرمایه باشد.');
+ if(!(Number.isFinite(exposure)&&exposure>=50&&exposure<=1000))errors.push('سقف ارزش اسمی سبد باید بین ۵۰ تا ۱۰۰۰ درصد سرمایه باشد.');
+ return{valid:errors.length===0,errors,risk,exposure};
+}
 function validateRiskControls(){
  const errors=[];
  const daily=Number($('btDailyLossPct')?.value),streak=Number($('btMaxLossStreak')?.value),cooldown=Number($('btLossCooldown')?.value),partial=Number($('btPartialPct')?.value);
@@ -1276,9 +1283,8 @@ function runPortfolioBacktest(){
  const mode=$('btMode').value,sl=Number($('btSL').value),tp=Number($('btTP').value),mult=Number($('btAtrSL').value),rr=Number($('btRR').value),fee=Number($('btFee').value),initial=Number($('btBalance').value),riskPct=Number($('btRisk').value);
  const settingsCheck=validateBacktestSettings(mode,sl,tp,mult,rr,fee,initial,riskPct);
  if(!settingsCheck.valid){report.textContent=settingsCheck.errors.join(' ');return}
- const capPct=Number($('btPortfolioRiskCap')?.value??2);
- const exposureCapPct=Number($('btPortfolioExposureCap')?.value??300);
- if(!(Number.isFinite(capPct)&&capPct>=.5&&capPct<=10&&Number.isFinite(exposureCapPct)&&exposureCapPct>=50&&exposureCapPct<=1000)){report.textContent='تنظیمات سقف ریسک کل باید بین ۰٫۵ تا ۱۰ درصد و سقف ارزش اسمی بین ۵۰ تا ۱۰۰۰ درصد سرمایه باشد.';return;}
+ const capCheck=validatePortfolioCaps();if(!capCheck.valid){report.textContent=capCheck.errors.join(' ');return}
+ const capPct=capCheck.risk,exposureCapPct=capCheck.exposure;
  const names=['RSI + EMA','واگرایی RSI','سوییپ نقدینگی','BOS / CHoCH','مومنتوم MACD'];
  const positions={},lastEntries={},trades=[],equityCurve=[];
  let equity=initial,peak=initial,maxDD=0,maxDDPct=0,lossStreak=0,lossPauseUntil=-1,guardPauses=0,dailyKey='',dayStartEquity=initial;
@@ -1645,6 +1651,30 @@ function runBacktestHealthChecks(){
  add('آستانه زیان روزانه ۳٪ با سود و زیان شناور',dailyLossLimitHit(970,1000)&&!dailyLossLimitHit(971,1000)&&dailyLossLimitHit(969,1000),'افت ۳٪ حساب، چه تحقق‌یافته و چه شناور، باید ورود جدید را متوقف کند.');
  if(dailyToggle)dailyToggle.checked=oldDaily;if(dailyPct)dailyPct.value=oldDailyPct??'3';
 
+ const healthRiskIds=['btDailyGuard','btDailyLossPct','btLossGuard','btMaxLossStreak','btLossCooldown','btPartialEnabled','btPartialPct'];
+ const healthRiskEls=healthRiskIds.map(id=>$(id)),healthRiskOld=healthRiskEls.map(el=>el?{checked:el.checked,value:el.value}:null);
+ try{
+  const setRisk=(id,checked,value)=>{const el=$(id);if(el){if(checked!==null)el.checked=checked;if(value!==null)el.value=String(value)}};
+  setRisk('btDailyGuard',true,'3');setRisk('btDailyLossPct',null,'0');
+  add('رد حد زیان روزانه خارج از دامنه',!validateRiskControls().valid,'حد زیان روزانه کمتر از ۰٫۵٪ نباید پذیرفته شود.');
+  setRisk('btDailyLossPct',null,'3');setRisk('btLossGuard',true,null);setRisk('btMaxLossStreak',null,'11');
+  add('رد تعداد باخت متوالی خارج از دامنه',!validateRiskControls().valid,'بیش از ۱۰ باخت متوالی باید رد شود.');
+  setRisk('btMaxLossStreak',null,'3');setRisk('btLossCooldown',null,'0');
+  add('رد وقفه نامعتبر پس از باخت',!validateRiskControls().valid,'وقفه کمتر از یک کندل باید رد شود.');
+  setRisk('btLossCooldown',null,'10');setRisk('btPartialEnabled',true,null);setRisk('btPartialPct',null,'95');
+  add('رد درصد خروج پله‌ای خارج از دامنه',!validateRiskControls().valid,'درصد خروج پله‌ای بیشتر از ۹۰٪ نباید پذیرفته شود.');
+  setRisk('btPartialPct',null,'50');
+  add('پذیرش کنترل‌های ریسک معتبر',validateRiskControls().valid,'تنظیمات معتبر چهار محافظ ریسک باید پذیرفته شوند.');
+ }finally{healthRiskEls.forEach((el,i)=>{const v=healthRiskOld[i];if(el&&v){el.checked=v.checked;el.value=v.value}})}
+ const capRiskEl=$('btPortfolioRiskCap'),capExposureEl=$('btPortfolioExposureCap'),oldCapRisk=capRiskEl?.value,oldCapExposure=capExposureEl?.value;
+ try{
+  if(capRiskEl)capRiskEl.value='0.4';if(capExposureEl)capExposureEl.value='300';
+  add('رد سقف ریسک سبد کمتر از حد مجاز',!validatePortfolioCaps().valid,'سقف ریسک کمتر از ۰٫۵٪ باید رد شود.');
+  if(capRiskEl)capRiskEl.value='2';if(capExposureEl)capExposureEl.value='1001';
+  add('رد سقف ارزش اسمی بیش از حد مجاز',!validatePortfolioCaps().valid,'سقف ارزش اسمی بیش از ۱۰۰۰٪ باید رد شود.');
+  if(capRiskEl)capRiskEl.value='10';if(capExposureEl)capExposureEl.value='1000';
+  add('پذیرش مرزهای معتبر ریسک سبد',validatePortfolioCaps().valid,'مقادیر مرزی مجاز ۱۰٪ ریسک و ۱۰۰۰٪ ارزش اسمی پذیرفته می‌شوند.');
+ }finally{if(capRiskEl)capRiskEl.value=oldCapRisk??'2';if(capExposureEl)capExposureEl.value=oldCapExposure??'300'}
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
  out.innerHTML='<b>نتیجه آزمون سلامت: '+tests.filter(t=>t.ok).length+'/'+tests.length+' موفق</b>'+rows;
  out.style.color=tests.every(t=>t.ok)?'var(--good)':'var(--bad)';
