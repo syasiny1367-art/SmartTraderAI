@@ -1245,7 +1245,7 @@ function runWalkForward(){
  for(const name of names){
   const trades=[],foldStats=[];let totalOpen=0,totalNet=0,totalDD=0;
   for(let f=0;f<folds.length;f++){
-   const {start,end}=folds[f];let eq=initial,peak=initial,maxDDPct=0,position=null,openAtEnd=0,lastSide=null,lastIndex=-999;
+   const {start,end}=folds[f];let eq=initial,peak=initial,maxDDPct=0,position=null,openAtEnd=0,lastSide=null,lastIndex=-999,maxLossStreak=0,lossStreak=0;
    for(let i=start;i<end;i++){
     const hist=bars.slice(0,i+1),bar=bars[i],atr=ATR(hist,14);
     if(position){
@@ -1255,9 +1255,12 @@ function runWalkForward(){
       const pnl=gross-(position.feeRemaining??fee),r=position.riskCash>0?pnl/position.riskCash:0;
       eq+=pnl;peak=Math.max(peak,eq);maxDDPct=Math.max(maxDDPct,peak>0?(peak-eq)/peak*100:0);
       trades.push({fold:f+1,side:position.side,entryTime:position.entryTime,exitTime:bar.t,entry:position.entry,exit:resolved.exit,sl:position.sl,target:position.target,pnl,r,reason:resolved.reason});
+      if(pnl<0){lossStreak++;maxLossStreak=Math.max(maxLossStreak,lossStreak)}else lossStreak=0;
       position=null;
      }
     }
+    const marked=eq+(position?((position.side==='BUY'?bar.c-position.entry:position.entry-bar.c)*position.qty-(position.feeRemaining??fee)):0);
+    peak=Math.max(peak,marked);maxDDPct=Math.max(maxDDPct,peak>0?(peak-marked)/peak*100:0);
     if(!position&&i<end-1){
      const side=strategyBacktestSignal(hist,name);
      if(side&&!isStrategySignalCoolingDown(side,i,lastSide,lastIndex)){
@@ -1273,7 +1276,8 @@ function runWalkForward(){
    if(position)openAtEnd=1;
    const ft=trades.filter(t=>t.fold===f+1),net=ft.reduce((a,t)=>a+t.pnl,0),wins=ft.filter(t=>t.pnl>0).length;
    totalNet+=net;totalDD=Math.max(totalDD,maxDDPct);totalOpen+=openAtEnd;
-   foldStats.push({fold:f+1,start:bars[start].t,end:bars[end-1].t,count:ft.length,net,wr:ft.length?wins/ft.length*100:0,open:openAtEnd,dd:maxDDPct});
+   const grossProfit=ft.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),grossLoss=Math.abs(ft.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0));
+   foldStats.push({fold:f+1,start:bars[start].t,end:bars[end-1].t,count:ft.length,net,wr:ft.length?wins/ft.length*100:0,pf:grossLoss?grossProfit/grossLoss:grossProfit?'∞':'—',open:openAtEnd,dd:maxDDPct,maxLossStreak});
   }
   const wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length,gp=trades.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0),gl=Math.abs(trades.filter(t=>t.pnl<0).reduce((a,t)=>a+t.pnl,0));
   aggregate.push({name,trades,count:trades.length,net:totalNet,wr:trades.length?wins/trades.length*100:0,pf:gl?gp/gl:gp?'∞':'—',dd:totalDD,avgR:trades.length?trades.reduce((a,t)=>a+t.r,0)/trades.length:0,open:totalOpen,foldStats});
@@ -1285,7 +1289,7 @@ function runWalkForward(){
   const h=document.createElement('b');h.textContent=q.name;
   const st=document.createElement('div');st.className='state';st.textContent=q.count+' معامله بسته‌شده · وین‌ریت '+(q.count?q.wr.toFixed(1)+'٪':'—')+' · خالص '+q.net.toFixed(2);
   const d=document.createElement('div');d.className='detail';d.textContent='PF: '+q.pf+' · میانگین R: '+(q.count?q.avgR.toFixed(2):'—')+' · بیشینه افت بین پنجره‌ها: '+q.dd.toFixed(1)+'٪ · پوزیشن باز در پایان پنجره‌ها: '+q.open+' · '+(q.count<10?'نمونه ناکافی؛ نتیجه قابل اتکا نیست.':'نمونه اولیه؛ برای نتیجه‌گیری به داده بیشتر نیاز است.');
-  const tbl=document.createElement('div');tbl.className='detail';tbl.textContent=q.foldStats.map(f=>'بخش '+f.fold+': '+dateLabel(f.start)+' تا '+dateLabel(f.end)+' | '+f.count+' معامله | خالص '+f.net.toFixed(2)+' | WR '+(f.count?f.wr.toFixed(1)+'٪':'—')+' | باز '+f.open).join('\n');
+  const tbl=document.createElement('div');tbl.className='detail';tbl.textContent=q.foldStats.map(f=>'بخش '+f.fold+': '+dateLabel(f.start)+' تا '+dateLabel(f.end)+' | '+f.count+' معامله | خالص '+f.net.toFixed(2)+' | WR '+(f.count?f.wr.toFixed(1)+'٪':'—')+' | PF '+f.pf+' | DD '+f.dd.toFixed(1)+'٪ | بیشترین باخت متوالی '+f.maxLossStreak+' | باز '+f.open).join('\n');
   tbl.style.whiteSpace='pre-line';card.append(h,st,d,tbl);
   const btn=document.createElement('button');btn.type='button';btn.className='trade-export';btn.textContent='خروجی CSV معاملات Walk-Forward';
   btn.onclick=()=>{const rows=[['پنجره','استراتژی','جهت','ورود','خروج','قیمت ورود','قیمت خروج','SL','TP','نتیجه','R'],...q.trades.map(t=>[t.fold,q.name,t.side,new Date(t.entryTime).toISOString(),new Date(t.exitTime).toISOString(),t.entry,t.exit,t.sl,t.target,t.pnl,t.r])];const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SmartTraderAI_WalkForward_'+q.name.replace(/[^\p{L}\p{N}-]+/gu,'_')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)};
