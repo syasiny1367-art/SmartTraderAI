@@ -1764,6 +1764,17 @@ function runBacktestHealthChecks(){
   if(capRiskEl)capRiskEl.value='10';if(capExposureEl)capExposureEl.value='1000';
   add('پذیرش مرزهای معتبر ریسک سبد',validatePortfolioCaps().valid,'مقادیر مرزی مجاز ۱۰٪ ریسک و ۱۰۰۰٪ ارزش اسمی پذیرفته می‌شوند.');
  }finally{if(capRiskEl)capRiskEl.value=oldCapRisk??'2';if(capExposureEl)capExposureEl.value=oldCapExposure??'300'}
+ const biquoteProbe=parseBiquoteClosedBars([
+  {openTime:'2026-01-01T00:05:00Z',open:101,high:103,low:100,close:102,volume:12,isOpen:false},
+  {openTime:'2026-01-01T00:00:00Z',open:100,high:102,low:99,close:101,volume:10,isOpen:false},
+  {openTime:'2026-01-01T00:10:00Z',open:102,high:104,low:101,close:103,volume:9,isOpen:true},
+  {openTime:'2026-01-01T00:15:00Z',open:0,high:1,low:0,close:1,volume:1,isOpen:false}
+ ]);
+ add('پاک‌سازی کندل‌های Biquote و حذف کندل باز/نامعتبر',biquoteProbe.length===2&&biquoteProbe[0].c===101&&biquoteProbe[1].c===102&&biquoteProbe[0].t<biquoteProbe[1].t,'کندل‌ها باید مرتب شوند و کندل باز یا OHLC نامعتبر حذف شود.');
+ const freshnessNow=Date.parse('2026-01-01T01:00:00Z');
+ add('کنترل تازگی کندل در تایم‌فریم‌های مختلف',isMarketBarFresh({t:freshnessNow-300000},'5m',freshnessNow)&&isMarketBarFresh({t:freshnessNow-3600000},'1h',freshnessNow)&&!isMarketBarFresh({t:freshnessNow-86400000},'5m',freshnessNow)&&!isMarketBarFresh({t:freshnessNow+60000},'1h',freshnessNow),'کندل کهنه یا دارای زمان آینده نباید برای تحلیل زنده پذیرفته شود.');
+ const duplicateTimeProbe=validateBacktestBars([{o:1,h:2,l:.5,c:1.5,t:1000},{o:1.5,h:2,l:1,c:1.8,t:1000}],2);
+ add('رد تاریخچه با timestamp تکراری',!duplicateTimeProbe.valid&&duplicateTimeProbe.errors.some(x=>x.includes('زمان تکراری')),'تکرار زمان کندل‌ها باید باعث توقف اعتبارسنجی شود.');
  const rows=tests.map(t=>'<div class="detail">'+(t.ok?'✓ ':'✕ ')+t.name+' — '+t.detail+'</div>').join('');
  out.innerHTML='<b>نتیجه آزمون سلامت: '+tests.filter(t=>t.ok).length+'/'+tests.length+' موفق</b>'+rows;
  out.style.color=tests.every(t=>t.ok)?'var(--good)':'var(--bad)';
