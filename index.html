@@ -774,6 +774,13 @@ function readCryptoBarsCache(symbol,interval){
   return item;
  }catch(e){return null}
 }
+function describeCryptoCacheAge(savedAt,now=Date.now()){
+ const elapsed=Math.max(0,now-savedAt),minutes=Math.floor(elapsed/60000);
+ if(minutes<1)return 'کمتر از یک دقیقه';
+ if(minutes<60)return minutes+' دقیقه';
+ const hours=Math.floor(minutes/60);if(hours<24)return hours+' ساعت و '+(minutes%60)+' دقیقه';
+ const days=Math.floor(hours/24);return days+' روز و '+(hours%24)+' ساعت';
+}
 function parseClosedBinanceKlines(rows,now=Date.now()){
  if(!Array.isArray(rows)||!rows.every(k=>Array.isArray(k)&&k.length>=7))throw Error('ساختار پاسخ کندل‌های Binance معتبر نیست');
  return rows.filter(k=>Number.isFinite(+k[6])&&+k[6]<now).map(k=>({o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],t:+k[0]})).filter(x=>[x.o,x.h,x.l,x.c,x.v,x.t].every(Number.isFinite));
@@ -856,7 +863,7 @@ async function loadLiveMarket(){
    const checked=validateBacktestBars(a,55);if(!checked.valid)throw Error('ساختار داده زنده معتبر نیست: '+checked.errors.slice(0,2).join(' '));
    show(a); saveCryptoBarsCache(symbol,interval,a); const lastClosed=new Date(a[a.length-1].t).toLocaleString('fa-IR'); $('priceNote').textContent='داده زنده Binance · '+a.length+' کندل بسته‌شده · آخرین کندل: '+lastClosed+' · کندل ناتمام در تحلیل وارد نمی‌شود.';
    $('source').textContent='منبع داده: Binance public market-data API. داده فقط برای تحلیل است و سفارش واقعی ثبت نمی‌کند.';
-  }catch(e){if(requestId!==marketRequestId)return;const cached=readCryptoBarsCache(symbol,interval);if(cached){show(cached.bars);const stamp=new Date(cached.savedAt).toLocaleString('fa-IR');$('status').textContent='● داده ذخیره‌شده؛ اتصال زنده برقرار نیست';$('priceNote').textContent='هشدار: این داده زنده نیست. آخرین دریافت موفق: '+stamp+' · فقط برای مشاهده؛ پیش از هر تصمیم معاملاتی اتصال زنده را بررسی کن. خطای شبکه: '+e.message;$('source').textContent='منبع: حافظه محلی همین گوشی؛ قیمت‌ها ممکن است قدیمی باشند و سیگنال قابل اتکا برای معامله زنده نیست.';}else{$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}}
+  }catch(e){if(requestId!==marketRequestId)return;const cached=readCryptoBarsCache(symbol,interval);if(cached){show(cached.bars);const stamp=new Date(cached.savedAt).toLocaleString('fa-IR');$('status').textContent='● داده ذخیره‌شده؛ اتصال زنده برقرار نیست';$('priceNote').textContent='هشدار: این داده زنده نیست. آخرین دریافت موفق: '+stamp+' · فاصله از دریافت: '+describeCryptoCacheAge(cached.savedAt)+' · فقط برای مشاهده؛ پیش از هر تصمیم معاملاتی اتصال زنده را بررسی کن. خطای شبکه: '+e.message;$('source').textContent='منبع: حافظه محلی همین گوشی؛ قیمت‌ها ممکن است قدیمی باشند و سیگنال قابل اتکا برای معامله زنده نیست.';}else{$('status').textContent='● دریافت داده ناموفق';$('priceNote').textContent='خطا در دریافت داده زنده: '+e.message+'؛ می‌توانی فایل تاریخی وارد کنی.'}}
   return;
  }
  $('status').textContent='● دریافت کندل زنده '+(market==='gold'?'طلا':'فارکس')+'…';
@@ -1462,6 +1469,7 @@ function runBacktestHealthChecks(){
  add('حذف کندل ناتمام Binance',closedSample.length===1&&closedSample[0].t===1000,'فقط کندل‌هایی که زمان بسته‌شدنشان گذشته است وارد تحلیل می‌شوند.');
  const cachedBarsSample=[{o:10,h:12,l:9,c:11,v:5,t:1000},{o:11,h:13,l:10,c:12,v:6,t:2000}];
  add('اعتبارسنجی کندل‌های ذخیره‌شده',validateBacktestBars(cachedBarsSample,2).valid,'داده ذخیره‌شده فقط در صورت سلامت OHLC و ترتیب زمانی قابل بازیابی است.');
+ add('نمایش سن داده آفلاین',describeCryptoCacheAge(1000,61000)==='1 دقیقه'&&describeCryptoCacheAge(1000,3601000)==='1 ساعت و 0 دقیقه','زمان سپری‌شده از آخرین دریافت باید در هشدار آفلاین خوانا نمایش داده شود.');
  add('رد کندل ذخیره‌شده با زمان تکراری',!validateBacktestBars([...cachedBarsSample,{o:12,h:14,l:11,c:13,v:4,t:2000}],2).valid,'داده تکراری نباید از حافظه بازیابی شود.');
  let malformedKlinesRejected=false;try{parseClosedBinanceKlines([[1,2,3]],5000)}catch(e){malformedKlinesRejected=true}
  add('رد پاسخ ناقص کندل Binance',malformedKlinesRejected,'پاسخ ناقص API نباید وارد تحلیل شود.');
