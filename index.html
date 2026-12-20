@@ -1564,6 +1564,8 @@ function runBacktestHealthChecks(){
  const mcA=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345),mcB=simulateMonteCarloPaths([1,-1,.5,-.5],1,30,40,10000,12345);
  add('مونت‌کارلو تکرارپذیر با seed ثابت',JSON.stringify(mcA)===JSON.stringify(mcB),'ورودی و seed یکسان باید نتیجه یکسان تولید کند.');
  add('مونت‌کارلو با دامنه و تعداد مسیر معتبر',mcA.finals.length===40&&mcA.dds.length===40&&mcA.finals.every(v=>Number.isFinite(v)&&v>=0),'همه مسیرها باید مقدار نهایی معتبر و غیرمنفی داشته باشند.');
+ add('اعتبارسنجی دامنه افت سرمایه مونت‌کارلو',mcA.dds.every(v=>Number.isFinite(v)&&v>=0&&v<=100),'افت سرمایه هر مسیر باید بین صفر تا ۱۰۰ درصد باشد.');
+ add('سازگاری شمارنده‌های سناریوی مونت‌کارلو',Number.isInteger(mcA.ruinCount)&&Number.isInteger(mcA.lossEndCount)&&mcA.ruinCount>=0&&mcA.ruinCount<=40&&mcA.lossEndCount>=0&&mcA.lossEndCount<=40,'تعداد سناریوهای افت شدید و پایان زیان‌ده باید در محدوده تعداد مسیرها باشد.');
  const healthPartialToggle=$('btPartialEnabled'),healthPartialPct=$('btPartialPct'),healthOldPartial=healthPartialToggle?.checked,healthOldPct=healthPartialPct?.value;
  if(healthPartialToggle)healthPartialToggle.checked=true;if(healthPartialPct)healthPartialPct.value='50';
  const healthLongPosition={side:'BUY',entry:100,qty:1,feeRemaining:2,initialRisk:10,sl:90,partialTaken:false,partialPnl:0};
