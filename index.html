@@ -2122,5 +2122,7 @@ async function iranLoadFx(){
  const state=$('iranState');if(state)state.textContent=n===2?'نرخ‌های ارز به‌روز شد':n===1?'یک نرخ دریافت شد':'خطای دریافت نرخ ارز';
 }
 $('iranFxRefresh')?.addEventListener('click',iranLoadFx);
+setTimeout(iranLoadFx,1800);
+setInterval(()=>{if(navigator.onLine)iranLoadFx()},10*60*1000);
 scheduleAutoMarketRefresh(2500);
 </script></body></html>
