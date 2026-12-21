@@ -61,6 +61,21 @@
 <div class="metric"><span>ارزش معاملات</span><b id="irValue">—</b></div><div class="metric"><span>خالص خرید حقیقی (تخمینی حجمی)</span><b id="irFlow">—</b></div>
 </div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
 <div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
+<div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button></div>
+<div class="metrics">
+<div class="metric"><span>تعداد شاخص‌های صنعتی معتبر</span><b id="irIndustryCount">—</b></div>
+<div class="metric"><span>صنایع بهتر از شاخص کل</span><b id="irIndustryOutperform">—</b></div>
+<div class="metric"><span>قوی‌ترین صنعت امروز</span><b id="irIndustryLeader">—</b></div>
+<div class="metric"><span>ضعیف‌ترین صنعت امروز</span><b id="irIndustryLag">—</b></div>
+<div class="metric"><span>ارزش کل بازار بورس</span><b id="irMarketCapRial">نیازمند فیلد معتبر</b></div>
+<div class="metric"><span>ارزش دلاری با دلار آزاد</span><b id="irMarketCapFree">—</b></div>
+<div class="metric"><span>ارزش دلاری با دلار توافقی</span><b id="irMarketCapAgreed">—</b></div>
+<div class="metric"><span>تاریخ و ساعت داده شاخص‌ها</span><b id="irIndustryStamp">—</b></div>
+</div>
+<div class="row"><input id="irIndustrySearch" placeholder="جست‌وجوی صنعت؛ مثل بانک، فلزات، خودرو" style="flex:1"><select id="irIndustrySort"><option value="change">مرتب‌سازی: بازده روزانه</option><option value="name">نام صنعت</option><option value="value">مقدار شاخص</option></select></div>
+<div class="note" id="irIndustryStatus">فهرست همه شاخص‌های صنعتی و زیرصنعتی از TSETMC دریافت می‌شود. بازده نسبی = درصد تغییر صنعت منهای درصد تغییر شاخص کل.</div>
+<div style="overflow-x:auto"><table id="irIndustryTable" style="width:100%;border-collapse:collapse;font-size:11px;min-width:520px"><thead><tr><th style="padding:8px;text-align:right">صنعت / زیرصنعت</th><th>مقدار شاخص</th><th>تغییر روزانه</th><th>اختلاف با شاخص کل</th><th>شناسه شاخص</th></tr></thead><tbody id="irIndustryRows"><tr><td colspan="5" style="padding:10px">هنوز دریافت نشده</td></tr></tbody></table></div>
+<div class="note" id="irMarketValueNote">ارزش بازار ریالی و سهم هر صنعت فقط پس از دریافت فیلدهای قابل‌تأیید ارزش بازار محاسبه می‌شود؛ از روی درصد تغییر شاخص یا ارزش معاملات، ارزش بازار تخمین زده نمی‌شود.</div>
 <div class="top"><h3>اطلاعیه‌های نماد در TSETMC</h3><button id="iranCodalLoad" type="button">دریافت اطلاعیه‌ها</button></div><div id="irCodalRows" class="note">برای نمایش اطلاعیه‌ها ابتدا نماد را دریافت کن.</div>
 <div class="top"><h3>نرخ ارز و ارزش دلاری بازار</h3><button id="iranFxRefresh" type="button">به‌روزرسانی نرخ‌ها</button></div><div class="metrics"><div class="metric"><span>دلار آزاد تهران · تومان</span><b id="irUsdFree">—</b><small id="irUsdFreeMeta">در انتظار دریافت</small></div><div class="metric"><span>دلار توافقی · تومان</span><b id="irUsdAgreed">—</b><small id="irUsdAgreedMeta">در انتظار دریافت</small></div><div class="metric"><span>ارزش دلاری کل بازار</span><b>در انتظار اتصال ارزش بازار</b></div></div><div class="note" id="irFxNote">منبع نرخ آزاد و نرخ حواله مرکز مبادله: نرخ‌آرا؛ واحد نمایش تومان. نرخ حواله با نرخ اسکناس یکی نیست.</div><div class="top"><h3>تحلیل بنیادی و ارزش‌گذاری سهام</h3><span class="pill" id="irFundState">آماده تحلیل</span></div><div class="note">ارزیابی بر پایه صورت‌های مالی و گزارش‌های کدال است؛ تا دریافت داده معتبر، هیچ نسبت یا امتیاز ساختگی نمایش داده نمی‌شود.</div><div class="row"><input id="irFundSymbol" value="فملی" placeholder="نماد؛ مثل فملی" style="flex:1"><button id="irFundAnalyze" type="button">تحلیل بنیادی نماد</button></div><div class="metrics"><div class="metric"><span>وضعیت بنیادی</span><b id="irFundVerdict">—</b></div><div class="metric"><span>P/E نماد</span><b id="irFundPE">—</b></div><div class="metric"><span>P/E صنعت</span><b id="irFundSectorPE">—</b></div><div class="metric"><span>P/E کل بورس</span><b id="irFundMarketPE">—</b></div><div class="metric"><span>EPS چهار فصل اخیر</span><b id="irFundEPS">—</b></div><div class="metric"><span>ROE</span><b id="irFundROE">—</b></div><div class="metric"><span>حاشیه سود خالص</span><b id="irFundMargin">—</b></div><div class="metric"><span>بدهی به حقوق صاحبان سهام</span><b id="irFundDebt">—</b></div><div class="metric"><span>آخرین DPS</span><b id="irFundDPS">—</b></div><div class="metric"><span>درصد تقسیم سود</span><b id="irFundPayout">—</b></div><div class="metric"><span>رشد فروش دوازده‌ماهه</span><b id="irFundSales">—</b></div><div class="metric"><span>تاریخ آخرین صورت مالی</span><b id="irFundPeriod">—</b></div></div><div class="top"><h3>مقایسه ارزش‌گذاری</h3></div><div class="note" id="irFundCompare">مقایسه P/E سهم با میانه صنعت و کل بورس فقط با داده هم‌دوره انجام می‌شود؛ شرکت‌های زیان‌ده جداگانه مشخص می‌شوند.</div><div class="top"><h3>سوابق سود نقدی</h3></div><div id="irFundDividends" class="note">سوابق DPS، سال مالی، سود مصوب مجمع و درصد تقسیم سود.</div><div class="top"><h3>جمع‌بندی کیفیت بنیادی</h3></div><div id="irFundScore" class="note">امتیاز بر اساس سودآوری، رشد فروش و سود، جریان نقد عملیاتی، بدهی، ثبات سود و ارزش‌گذاری.</div><div class="note">منابع هدف: صورت‌های مالی و گزارش‌های ماهانه کدال، قیمت و ارزش بازار TSETMC. تا اتصال و اعتبارسنجی منبع، مقادیر «ناموجود» باقی می‌مانند.</div></div>
 </section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
@@ -2100,6 +2115,48 @@ async function iranLoadCodal(){
 $('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catch(e){$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent='داده معتبر دریافت نشد: '+e.message}});
 $('iranIndexLoad')?.addEventListener('click',iranLoadIndices);
 $('iranCodalLoad')?.addEventListener('click',iranLoadCodal);
+
+
+/* Whole-market industry dashboard: consume documented TSETMC index fields; fail closed on missing valuation data. */
+let iranIndustryRows=[];
+const irPick=(o,keys)=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&v!=='')return v}return null};
+const irPct=v=>v===null?'—':(Number(v)>0?'+':'')+irFmt(v)+'٪';
+function irRenderIndustries(){
+ const q=irText($('irIndustrySearch')?.value||'').toLowerCase(),sort=$('irIndustrySort')?.value||'change';
+ let rows=iranIndustryRows.filter(x=>x.name.toLowerCase().includes(q));
+ rows.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'fa'):sort==='value'?(b.value??-Infinity)-(a.value??-Infinity):(b.change??-Infinity)-(a.change??-Infinity));
+ const body=$('irIndustryRows');if(!body)return;body.replaceChildren();
+ if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.style.padding='10px';td.textContent='شاخص صنعتی معتبر برای این جست‌وجو پیدا نشد.';tr.append(td);body.append(tr);return}
+ for(const x of rows){const tr=document.createElement('tr');for(const val of [x.name,irFmt(x.value),irPct(x.change),irPct(x.relative),x.code||'—']){const td=document.createElement('td');td.textContent=val;td.style.cssText='padding:8px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)}body.append(tr)}
+}
+async function iranLoadAllIndustries(){
+ const status=$('irIndustryStatus');if(status)status.textContent='در حال دریافت فهرست شاخص‌های بورس و صنایع از TSETMC…';
+ try{
+  const raw=await irFetch('/Index/GetIndexB1LastAll/All/1');
+  const list=raw?.indexB1??raw?.IndexB1??raw?.data?.indexB1??[];
+  if(!Array.isArray(list)||!list.length)throw Error('پاسخ شامل آرایه indexB1 معتبر نیست.');
+  const norm=list.map(x=>({name:irText(irPick(x,['lVal30','lVal18AFC','indexName','name'])),code:String(irPick(x,['insCode','insID'])??''),value:irNum(irPick(x,['xDrNivJIdx004','xNivInuClMOM','indexValue','lastValue'])),change:irNum(irPick(x,['xVarIdxJRfV','xVarIdx','changePercent','percentageChange'])),stamp:irPick(x,['hEven','time'])})).filter(x=>x.name&&x.value!==null);
+  const main=norm.find(x=>/شاخص کل(?!\s*هم)/.test(x.name));
+  const equal=norm.find(x=>/هم.?وزن/.test(x.name));
+  if(main){$('irIndexAll').textContent=irFmt(main.value);window.iranMainIndexChange=main.change}
+  if(equal)$('irIndexEqual').textContent=irFmt(equal.value);
+  const exclude=/شاخص کل|هم.?وزن|آزاد شناور|قیمت.?وزنی|بازار اول|بازار دوم|۵۰ شرکت|50 شرکت|فرابورس/i;
+  iranIndustryRows=norm.filter(x=>!exclude.test(x.name)).map(x=>({...x,relative:x.change!==null&&main?.change!==null&&main?.change!==undefined?x.change-main.change:null}));
+  $('irIndustryCount').textContent=irFmt(iranIndustryRows.length);
+  const outperform=iranIndustryRows.filter(x=>x.relative!==null&&x.relative>0).length;
+  $('irIndustryOutperform').textContent=iranIndustryRows.some(x=>x.relative!==null)?irFmt(outperform):'ناموجود';
+  const ranked=iranIndustryRows.filter(x=>x.change!==null).sort((a,b)=>b.change-a.change);
+  $('irIndustryLeader').textContent=ranked[0]?.name||'ناموجود';
+  $('irIndustryLag').textContent=ranked.length?ranked[ranked.length-1].name:'ناموجود';
+  $('irIndustryStamp').textContent=new Date().toLocaleString('fa-IR');
+  irRenderIndustries();
+  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه';
+  if($('irIndexNote'))$('irIndexNote').textContent='شاخص کل: '+irFmt(main?.value)+' · تغییر شاخص کل: '+irPct(main?.change)+' · هم‌وزن: '+irFmt(equal?.value)+' · زمان دریافت: '+new Date().toLocaleString('fa-IR');
+ }catch(e){if(status)status.textContent='دریافت شاخص‌های صنعتی ناموفق: '+e.message+' · داده قبلی پاک نشد.'}
+}
+$('iranIndustriesRefresh')?.addEventListener('click',iranLoadAllIndustries);
+$('irIndustrySearch')?.addEventListener('input',irRenderIndustries);
+$('irIndustrySort')?.addEventListener('change',irRenderIndustries);
 
 /* Fundamental panel: never fabricate missing financial data */
 const fundIds=['irFundPE','irFundSectorPE','irFundMarketPE','irFundEPS','irFundROE','irFundMargin','irFundDebt','irFundDPS','irFundPayout','irFundSales','irFundPeriod'];
