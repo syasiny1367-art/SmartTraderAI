@@ -2049,9 +2049,21 @@ const irNum=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const irFmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
 function irText(v){return String(v??'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').trim()}
 async function irFetch(path){
- const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),12000):null;
- try{const res=await fetch(IRAN_API+path,ctl?{signal:ctl.signal}:{});if(!res.ok)throw Error('HTTP '+res.status);return await res.json()}
- finally{if(t)clearTimeout(t)}
+ const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),15000):null;
+ try{
+  const res=await fetch(IRAN_API+path,{...(ctl?{signal:ctl.signal}:{}),cache:'no-store',headers:{Accept:'application/json'}});
+  if(!res.ok)throw Error('HTTP '+res.status+' از TSETMC');
+  const type=res.headers.get('content-type')||'';
+  if(type&&!/json/i.test(type))throw Error('پاسخ TSETMC JSON نیست ('+type+')');
+  return await res.json();
+ }catch(e){
+  if(e?.name==='AbortError')throw Error('مهلت پاسخ TSETMC تمام شد؛ اتصال یا سرویس کند است.');
+  if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e?.message||''))){
+   const local=location.protocol==='file:';
+   throw Error('مرورگر نتوانست پاسخ TSETMC را بخواند؛ '+(local?'برنامه از فایل محلی (file://) اجرا شده و احتمال محدودیت CORS برای مبدأ محلی زیاد است.':'احتمال محدودیت CORS، قطع اینترنت یا مسدودشدن سرویس وجود دارد.')+'؛ خطای خام: '+(e.message||'network error'));
+  }
+  throw e;
+ }finally{if(t)clearTimeout(t)}
 }
 function irFindObjects(root,predicate,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){for(const v of root)irFindObjects(v,predicate,out)}else{if(predicate(root))out.push(root);for(const v of Object.values(root))if(v&&typeof v==='object')irFindObjects(v,predicate,out)}return out}
 async function iranResolveSymbol(symbol){
@@ -2171,8 +2183,11 @@ async function iranLoadAllIndustries(){
  const status=$('irIndustryStatus');if(status)status.textContent='در حال دریافت فهرست شاخص‌های بورس و صنایع از TSETMC…';
  try{
   const raw=await irFetch('/Index/GetIndexB1LastAll/All/1');
-  const list=raw?.indexB1??raw?.IndexB1??raw?.data?.indexB1??[];
-  if(!Array.isArray(list)||!list.length)throw Error('پاسخ شامل آرایه indexB1 معتبر نیست.');
+  const list=irFindObjects(raw,x=>
+   (x.lVal30!==undefined||x.lVal18AFC!==undefined||x.indexName!==undefined||x.name!==undefined)&&
+   (x.xDrNivJIdx004!==undefined||x.xNivInuClMOM!==undefined||x.indexValue!==undefined||x.lastValue!==undefined||x.xVarIdxJRfV!==undefined||x.xVarIdx!==undefined)
+  );
+  if(!list.length)throw Error('پاسخ TSETMC دریافت شد اما رکورد شاخص با فیلدهای شناخته‌شده پیدا نشد؛ قالب پاسخ تغییر کرده یا داده خالی است.');
   const norm=list.map(x=>({name:irText(irPick(x,['lVal30','lVal18AFC','indexName','name'])),code:String(irPick(x,['insCode','insID'])??''),value:irNum(irPick(x,['xDrNivJIdx004','xNivInuClMOM','indexValue','lastValue'])),change:irNum(irPick(x,['xVarIdxJRfV','xVarIdx','changePercent','percentageChange'])),stamp:irPick(x,['hEven','time'])})).filter(x=>x.name&&x.value!==null);
   const main=norm.find(x=>/شاخص کل(?!\s*هم)/.test(x.name));
   const equal=norm.find(x=>/هم.?وزن/.test(x.name));
@@ -2201,7 +2216,7 @@ $('irIndustrySort')?.addEventListener('change',irRenderIndustries);
 /* Fundamental panel: never fabricate missing financial data */
 const fundIds=['irFundPE','irFundSectorPE','irFundMarketPE','irFundEPS','irFundROE','irFundMargin','irFundDebt','irFundDPS','irFundPayout','irFundSales','irFundPeriod'];
 function resetIranFundamentalPanel(sym){$('irFundState').textContent='داده مالی متصل نشده';$('irFundVerdict').textContent='قابل ارزیابی نیست';fundIds.forEach(id=>$(id).textContent='—');$('irFundCompare').textContent='برای '+sym+' داده هم‌دوره سهم، صنعت و کل بورس هنوز تأیید نشده؛ مقایسه P/E صادر نشد.';$('irFundDividends').textContent='تاریخچه سود نقدی تا دریافت سوابق معتبر کدال نمایش داده نمی‌شود.';$('irFundScore').textContent='امتیاز بنیادی صادر نشد؛ صورت‌های مالی کافی و قابل اتکا موجود نیست.'}
-$('irFundAnalyze')?.addEventListener('click',()=>{const sym=irText($('irFundSymbol').value);if(!sym)return;resetIranFundamentalPanel(sym);$('irFundScore').textContent='نماد '+sym+' انتخاب شد. ارزیابی نهایی به دریافت صورت مالی، گزارش ماهانه، DPS، قیمت روز و گروه صنعت نیاز دارد.'});
+// Single click handler above performs the fundamental-source request; no duplicate reset handler.
 resetIranFundamentalPanel('فملی');
 
 /* FX rates from NerkhAra; reject stale or non-IRT values */
