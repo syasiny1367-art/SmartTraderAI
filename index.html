@@ -62,8 +62,7 @@
 </div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
 <div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
 <div class="top"><h3>اطلاعیه‌های نماد در TSETMC</h3><button id="iranCodalLoad" type="button">دریافت اطلاعیه‌ها</button></div><div id="irCodalRows" class="note">برای نمایش اطلاعیه‌ها ابتدا نماد را دریافت کن.</div>
-<div class="top"><h3>نرخ ارز و ارزش دلاری بازار</h3></div><div class="metrics"><div class="metric"><span>دلار آزاد</span><b>نیازمند منبع مستقل</b></div><div class="metric"><span>دلار توافقی</span><b>نیازمند منبع مستقل</b></div><div class="metric"><span>ارزش دلاری کل بازار</span><b>پس از اتصال ارزش بازار و نرخ ارز</b></div></div>
-<div class="note">تا زمانی که منبع قابل‌اتکا و قابل‌دسترسی برای نرخ آزاد و توافقی و ارزش بازار تأیید نشود، این مقادیر عمداً محاسبه نمی‌شوند. قیمت‌ها و حجم‌ها از ریال به تومان تبدیل نشده‌اند.</div>
+<div class="top"><h3>نرخ ارز و ارزش دلاری بازار</h3><button id="iranFxRefresh" type="button">به‌روزرسانی نرخ‌ها</button></div><div class="metrics"><div class="metric"><span>دلار آزاد تهران · تومان</span><b id="irUsdFree">—</b><small id="irUsdFreeMeta">در انتظار دریافت</small></div><div class="metric"><span>دلار توافقی · تومان</span><b id="irUsdAgreed">—</b><small id="irUsdAgreedMeta">در انتظار دریافت</small></div><div class="metric"><span>ارزش دلاری کل بازار</span><b>در انتظار اتصال ارزش بازار</b></div></div><div class="note" id="irFxNote">منبع نرخ آزاد و نرخ حواله مرکز مبادله: نرخ‌آرا؛ واحد نمایش تومان. نرخ حواله با نرخ اسکناس یکی نیست.</div></div>
 </section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
 <script>
 const C={gold:{title:'تحلیل طلا جهانی',s:['XAUUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},forex:{title:'تحلیل فارکس',s:['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},crypto:{title:'تحلیل رمزارزها',s:['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','USDCUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'],f:[['1h','۱ ساعته'],['1d','روزانه']]},iran:{title:'تحلیل بورس ایران',s:['شاخص کل','شاخص هم‌وزن','نماد دلخواه'],f:[['1h','۱ ساعته'],['1d','روزانه']]}};let staleCryptoData=false;let market='gold',tf='5m',bars=[],backtestTrades=[],lastPortfolioR=[],manualChannel=null,manualChannelMode=false,manualChannelPoints=[];let channelUndoStack=[],channelRedoStack=[],channelLocked=false,autoChannelProposal=null;const chartViews={price:{count:100,end:0},rsi:{count:100,end:0}};const $=x=>document.getElementById(x);
@@ -2102,5 +2101,26 @@ $('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catc
 $('iranIndexLoad')?.addEventListener('click',iranLoadIndices);
 $('iranCodalLoad')?.addEventListener('click',iranLoadCodal);
 
+/* FX rates from NerkhAra; reject stale or non-IRT values */
+const IR_FX_BASE='https://nerkhara.com/api/v1/latest/';
+async function iranLoadFx(){
+ const jobs=[{id:'usd',value:'irUsdFree',meta:'irUsdFreeMeta',label:'دلار آزاد'},{id:'usd-exchange-centre',value:'irUsdAgreed',meta:'irUsdAgreedMeta',label:'حواله مرکز مبادله'}];
+ const note=$('irFxNote');if(note)note.textContent='در حال دریافت نرخ‌ها…';
+ const results=await Promise.all(jobs.map(async j=>{
+  try{
+   const res=await fetch(IR_FX_BASE+j.id+'.json',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);
+   const d=await res.json(),x=d.item||d,price=Number(x.price),unit=String(x.unit||'').toUpperCase(),stamp=x.updated_utc||d.generated_utc||'';
+   if(!Number.isFinite(price)||price<=0||unit!=='IRT')throw Error('قیمت یا واحد نامعتبر');
+   const age=Date.now()-Date.parse(stamp+'Z');if(!stamp||!Number.isFinite(age)||age<0||age>45*60*1000||x.stale===true)throw Error('داده قدیمی است');
+   $(j.value).textContent=price.toLocaleString('fa-IR',{maximumFractionDigits:0});
+   $(j.meta).textContent='به‌روزرسانی: '+new Date(stamp+'Z').toLocaleString('fa-IR')+' · تومان';
+   return true;
+  }catch(e){$(j.value).textContent='ناموجود';$(j.meta).textContent='خطا: '+e.message;return false}
+ }));
+ const n=results.filter(Boolean).length;
+ if(note)note.textContent='وضعیت: '+n+' از ۲ نرخ دریافت شد. نرخ دوم، حواله مرکز مبادله است و نباید با نرخ اسکناس یا بازار آزاد یکی گرفته شود. منبع نرخ‌آرا؛ به‌روزرسانی تقریبی هر ۱۰ دقیقه.';
+ const state=$('iranState');if(state)state.textContent=n===2?'نرخ‌های ارز به‌روز شد':n===1?'یک نرخ دریافت شد':'خطای دریافت نرخ ارز';
+}
+$('iranFxRefresh')?.addEventListener('click',iranLoadFx);
 scheduleAutoMarketRefresh(2500);
 </script></body></html>
