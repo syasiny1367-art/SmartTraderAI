@@ -1106,8 +1106,9 @@ function runBacktest(){
    if(r>30)armedBuy=true;if(r<80)armedSell=true;
    if(!position&&(!$('btLossGuard')?.checked||i>=lossPauseUntil)&&!dailyGuardTriggered){
     let side=null;
-    if(armedBuy&&previousRSI>30&&r>=10&&r<=30&&e20>e50&&b.c>e20)side='BUY';
-    if(armedSell&&previousRSI<80&&r>=80&&r<=100&&e20<e50&&b.c<e20)side='SELL';
+    const liveDecision=analyze(hist).signalSide;
+    if(armedBuy&&liveDecision==='BUY')side='BUY';
+    if(armedSell&&liveDecision==='SELL')side='SELL';
     if(side&&i<bars.length-1){
      const entry=bars[i+1].o,slDistance=mode==='atr'?(atrNow||0)*atrMult:sl,tpDistance=mode==='atr'?slDistance*rr:tp;
      const riskCash=equity*riskPct/100,qty=slDistance>0&&tpDistance>0&&riskCash>fee?(riskCash-fee)/slDistance:0;
