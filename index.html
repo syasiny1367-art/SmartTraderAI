@@ -2148,8 +2148,8 @@ function iranRenderDollarMarketCap(){
  const cap=window.iranMarketCapRial,free=Number(($('irUsdFree')?.textContent||'').replace(/[,٬]/g,'')),agreed=Number(($('irUsdAgreed')?.textContent||'').replace(/[,٬]/g,''));
  if(!Number.isFinite(cap)||cap<=0)return;
  // TSETMC monetary values are normally in rials; conversion to toman-based USD requires explicit rial->toman conversion.
- if(Number.isFinite(free)&&free>0)$('irMarketCapFree').textContent=irFmt((cap/10)/free)+' میلیون دلار';
- if(Number.isFinite(agreed)&&agreed>0)$('irMarketCapAgreed').textContent=irFmt((cap/10)/agreed)+' میلیون دلار';
+ if(Number.isFinite(free)&&free>0)$('irMarketCapFree').textContent=irFmt((cap/10)/free)+' دلار';
+ if(Number.isFinite(agreed)&&agreed>0)$('irMarketCapAgreed').textContent=irFmt((cap/10)/agreed)+' دلار';
 }
 async function iranLoadFundamentalSource(){
  const sym=irText($('irFundSymbol')?.value||'');if(!sym)return;
