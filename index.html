@@ -61,7 +61,7 @@
 <div class="metric"><span>ارزش معاملات</span><b id="irValue">—</b></div><div class="metric"><span>خالص خرید حقیقی (تخمینی حجمی)</span><b id="irFlow">—</b></div>
 </div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
 <div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
-<div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button></div>
+<div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button><button id="iranMarketCapRefresh" type="button">دریافت ارزش بازار</button></div>
 <div class="metrics">
 <div class="metric"><span>تعداد شاخص‌های صنعتی معتبر</span><b id="irIndustryCount">—</b></div>
 <div class="metric"><span>صنایع بهتر از شاخص کل</span><b id="irIndustryOutperform">—</b></div>
@@ -2129,6 +2129,44 @@ function irRenderIndustries(){
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.style.padding='10px';td.textContent='شاخص صنعتی معتبر برای این جست‌وجو پیدا نشد.';tr.append(td);body.append(tr);return}
  for(const x of rows){const tr=document.createElement('tr');for(const val of [x.name,irFmt(x.value),irPct(x.change),irPct(x.relative),x.code||'—']){const td=document.createElement('td');td.textContent=val;td.style.cssText='padding:8px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)}body.append(tr)}
 }
+
+function irDeepFind(root,keys,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){root.forEach(v=>irDeepFind(v,keys,out));return out}for(const [k,v] of Object.entries(root)){if(keys.includes(k)&&v!==null&&v!==undefined&&v!=='')out.push({key:k,value:v});if(v&&typeof v==='object')irDeepFind(v,keys,out)}return out}
+function irFirstNumber(root,keys){const x=irDeepFind(root,keys).map(v=>irNum(v.value)).find(v=>v!==null);return x??null}
+async function iranLoadMarketCap(){
+ const note=$('irMarketValueNote');if(note)note.textContent='در حال بررسی منبع ارزش بازار TSETMC…';
+ try{
+  const raw=await irFetch('/ClosingPrice/GetMarketCap/');
+  const cap=irFirstNumber(raw,['marketCap','MarketCap','marketValue','MarketValue','totalMarketCap','TotalMarketCap','totalValue','TotalValue']);
+  if(cap===null)throw Error('پاسخ منبع فاقد فیلد ارزش بازار قابل‌تأیید است.');
+  window.iranMarketCapRial=cap;
+  $('irMarketCapRial').textContent=irFmt(cap)+' ریال';
+  iranRenderDollarMarketCap();
+  if(note)note.textContent='ارزش بازار از endpoint اختصاصی TSETMC دریافت شد · زمان دریافت: '+new Date().toLocaleString('fa-IR')+' · واحد خام منبع ریال فرض نشده مگر در مستندات پاسخ تأیید شود.';
+ }catch(e){$('irMarketCapRial').textContent='ناموجود';$('irMarketCapFree').textContent='—';$('irMarketCapAgreed').textContent='—';if(note)note.textContent='ارزش بازار فعلاً قابل تأیید نیست: '+e.message+'؛ عدد تخمینی نمایش داده نمی‌شود.'}
+}
+function iranRenderDollarMarketCap(){
+ const cap=window.iranMarketCapRial,free=Number(($('irUsdFree')?.textContent||'').replace(/[,٬]/g,'')),agreed=Number(($('irUsdAgreed')?.textContent||'').replace(/[,٬]/g,''));
+ if(!Number.isFinite(cap)||cap<=0)return;
+ // TSETMC monetary values are normally in rials; conversion to toman-based USD requires explicit rial->toman conversion.
+ if(Number.isFinite(free)&&free>0)$('irMarketCapFree').textContent=irFmt((cap/10)/free)+' میلیون دلار';
+ if(Number.isFinite(agreed)&&agreed>0)$('irMarketCapAgreed').textContent=irFmt((cap/10)/agreed)+' میلیون دلار';
+}
+async function iranLoadFundamentalSource(){
+ const sym=irText($('irFundSymbol')?.value||'');if(!sym)return;
+ resetIranFundamentalPanel(sym);$('irFundState').textContent='در حال دریافت مشخصات ناشر…';
+ try{
+  const code=await iranResolveSymbol(sym);
+  const raw=await irFetch('/Instrument/GetInstrumentInfo/'+code);
+  const eps=irFirstNumber(raw,['eps','EPS','estimatedEPS','Eps']);
+  const sector=irDeepFind(raw,['cSecVal','CSecVal','sectorCode','sectorName','lSecVal']).map(x=>String(x.value))[0]||null;
+  if(eps!==null){$('irFundEPS').textContent=irFmt(eps);$('irFundState').textContent='EPS ناشر دریافت شد؛ صورت‌های مالی و DPS هنوز نیازمند کدال';}
+  else $('irFundState').textContent='پاسخ مشخصات دریافت شد؛ EPS در فیلدهای شناخته‌شده نبود';
+  $('irFundVerdict').textContent='ارزیابی کامل نیازمند صورت مالی';
+  $('irFundCompare').textContent='نماد '+sym+' · شناسه '+code+' · گروه/صنعت: '+(sector||'در پاسخ قابل تشخیص نبود')+'. P/E سهم، میانه صنعت و بازار تا تأیید EPS و قیمت هم‌زمان محاسبه نمی‌شود.';
+  $('irFundScore').textContent='امتیاز بنیادی صادر نشد؛ فقط فیلدهای خام قابل‌شناسایی نمایش داده می‌شوند. دریافت EPS به‌تنهایی برای امتیازدهی کافی نیست.';
+ }catch(e){$('irFundState').textContent='منبع مشخصات در دسترس نیست';$('irFundCompare').textContent='دریافت مشخصات نماد ناموفق بود: '+e.message}
+}
+
 async function iranLoadAllIndustries(){
  const status=$('irIndustryStatus');if(status)status.textContent='در حال دریافت فهرست شاخص‌های بورس و صنایع از TSETMC…';
  try{
@@ -2150,11 +2188,13 @@ async function iranLoadAllIndustries(){
   $('irIndustryLag').textContent=ranked.length?ranked[ranked.length-1].name:'ناموجود';
   $('irIndustryStamp').textContent=new Date().toLocaleString('fa-IR');
   irRenderIndustries();
-  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه';
+  iranLoadMarketCap();\n  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه';
   if($('irIndexNote'))$('irIndexNote').textContent='شاخص کل: '+irFmt(main?.value)+' · تغییر شاخص کل: '+irPct(main?.change)+' · هم‌وزن: '+irFmt(equal?.value)+' · زمان دریافت: '+new Date().toLocaleString('fa-IR');
  }catch(e){if(status)status.textContent='دریافت شاخص‌های صنعتی ناموفق: '+e.message+' · داده قبلی پاک نشد.'}
 }
 $('iranIndustriesRefresh')?.addEventListener('click',iranLoadAllIndustries);
+$('iranMarketCapRefresh')?.addEventListener('click',iranLoadMarketCap);
+$('iranFundAnalyze')?.addEventListener('click',iranLoadFundamentalSource);
 $('irIndustrySearch')?.addEventListener('input',irRenderIndustries);
 $('irIndustrySort')?.addEventListener('change',irRenderIndustries);
 
@@ -2186,6 +2226,6 @@ async function iranLoadFx(){
 }
 $('iranFxRefresh')?.addEventListener('click',iranLoadFx);
 setTimeout(iranLoadFx,1800);
-setInterval(()=>{if(navigator.onLine)iranLoadFx()},10*60*1000);
+setInterval(()=>{if(navigator.onLine){iranLoadFx();if(market==='iran'){iranLoadIndices();iranLoadAllIndustries()}}},10*60*1000);
 scheduleAutoMarketRefresh(2500);
 </script></body></html>
