@@ -51,7 +51,20 @@
 <div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btLossGuard" type="checkbox" checked style="width:auto"> توقف ورود پس از باخت‌های متوالی</label><label style="font-size:11px">حد باخت متوالی<br><input id="btMaxLossStreak" type="number" min="1" max="10" step="1" value="3" style="width:100%;margin-top:5px"></label><label style="font-size:11px">وقفه پس از حد باخت (کندل)<br><input id="btLossCooldown" type="number" min="1" max="200" step="1" value="10" style="width:100%;margin-top:5px"></label></div><div class="row"><label style="font-size:11px;display:flex;align-items:center;gap:7px"><input id="btDailyGuard" type="checkbox" checked style="width:auto"> محدودیت زیان روزانه</label><label style="font-size:11px">حد زیان روزانه٪<br><input id="btDailyLossPct" type="number" min="0.5" max="20" step="0.5" value="3" style="width:100%;margin-top:5px"></label></div><div class="row"><button id="runBT">اجرای بک‌تست روی داده‌های بارگذاری‌شده</button></div>
 <div class="metrics"><div class="metric"><span>تعداد معاملات</span><b id="btCount">—</b></div><div class="metric"><span>وین‌ریت</span><b id="btWin">—</b></div><div class="metric"><span>سود / زیان خالص</span><b id="btNet">—</b></div><div class="metric"><span>حداکثر افت سرمایه</span><b id="btDD">—</b></div><div class="metric"><span>Profit Factor</span><b id="btPF">—</b></div><div class="metric"><span>میانگین R</span><b id="btAvgR">—</b></div><div class="metric"><span>موجودی نهایی</span><b id="btFinal">—</b></div><div class="metric"><span>بیشترین باخت متوالی</span><b id="btStreak">—</b></div><div class="metric"><span>سود/زیان تحقق‌یافته</span><b id="btRealized">—</b></div><div class="metric"><span>سود/زیان شناور</span><b id="btUnrealized">—</b></div><div class="metric"><span>ارزش موقعیت باز</span><b id="btExposure">—</b></div></div><div class="note" id="btReport">ابتدا داده تاریخی کندلی بارگذاری کن؛ حداقل ۱۰۰ کندل برای ارزیابی اولیه توصیه می‌شود. این بک‌تست تضمین‌کننده عملکرد آینده نیست.</div>
 <section class="panel" style="margin-top:12px"><div class="top"><h3>دفتر ثبت بک‌تست خودکار</h3><span class="pill" id="autoJournalCount">۰ رکورد</span></div><div class="note" id="autoJournalSummary">پس از دریافت داده تازه و اجرای بک‌تست، نتیجه هر کندل اینجا ذخیره می‌شود.</div><div class="row"><button type="button" id="autoJournalRefresh">به‌روزرسانی گزارش</button><button type="button" id="autoJournalExport">خروجی CSV تاریخچه</button></div><div id="autoJournalRows"></div></section></section>
-<section class="panel" id="iranPanel" hidden><div class="top"><h2>داشبورد بورس ایران</h2><span class="pill">ماژول توسعه</span></div><div class="metrics"><div class="metric"><span>ارزش دلاری بورس</span><b>نیازمند داده بازار</b></div><div class="metric"><span>قیمت سهم نسبت به دلار</span><b>نیازمند داده سهم و ارز</b></div><div class="metric"><span>دلار آزاد</span><b>منبع متصل نیست</b></div><div class="metric"><span>دلار توافقی</span><b>منبع متصل نیست</b></div></div><div class="note">مقایسه هم‌زمان دلار آزاد و توافقی، ارزش دلاری بازار و سهام، و پایش اطلاعیه‌های کدال در این ماژول پیش‌بینی شده است؛ تا اتصال منابع رسمی عدد یا خبر ساختگی نمایش داده نمی‌شود.</div></section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
+<section class="panel" id="iranPanel" hidden>
+<div class="top"><h2>داشبورد بورس ایران</h2><span class="pill" id="iranState">آماده اتصال</span></div>
+<div class="note">داده‌ها از درگاه عمومی TSETMC دریافت می‌شوند؛ این درگاه غیررسمی و بدون تضمین پایداری است. زمان دریافت و خطاها جداگانه نمایش داده می‌شوند.</div>
+<div class="row"><input id="iranSymbol" value="فولاد" placeholder="نماد؛ مثل فولاد یا فملی" style="flex:1"><button id="iranLoad" type="button">دریافت اطلاعات نماد</button></div>
+<div class="metrics">
+<div class="metric"><span>آخرین معامله</span><b id="irLast">—</b></div><div class="metric"><span>قیمت پایانی</span><b id="irClose">—</b></div>
+<div class="metric"><span>تغییر روزانه</span><b id="irChange">—</b></div><div class="metric"><span>حجم معاملات</span><b id="irVolume">—</b></div>
+<div class="metric"><span>ارزش معاملات</span><b id="irValue">—</b></div><div class="metric"><span>خالص خرید حقیقی (تخمینی حجمی)</span><b id="irFlow">—</b></div>
+</div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
+<div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
+<div class="top"><h3>اطلاعیه‌های نماد در TSETMC</h3><button id="iranCodalLoad" type="button">دریافت اطلاعیه‌ها</button></div><div id="irCodalRows" class="note">برای نمایش اطلاعیه‌ها ابتدا نماد را دریافت کن.</div>
+<div class="top"><h3>نرخ ارز و ارزش دلاری بازار</h3></div><div class="metrics"><div class="metric"><span>دلار آزاد</span><b>نیازمند منبع مستقل</b></div><div class="metric"><span>دلار توافقی</span><b>نیازمند منبع مستقل</b></div><div class="metric"><span>ارزش دلاری کل بازار</span><b>پس از اتصال ارزش بازار و نرخ ارز</b></div></div>
+<div class="note">تا زمانی که منبع قابل‌اتکا و قابل‌دسترسی برای نرخ آزاد و توافقی و ارزش بازار تأیید نشود، این مقادیر عمداً محاسبه نمی‌شوند. قیمت‌ها و حجم‌ها از ریال به تومان تبدیل نشده‌اند.</div>
+</section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
 <script>
 const C={gold:{title:'تحلیل طلا جهانی',s:['XAUUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},forex:{title:'تحلیل فارکس',s:['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'],f:[['5m','۵ دقیقه'],['15m','۱۵ دقیقه']]},crypto:{title:'تحلیل رمزارزها',s:['BTCUSDT','ETHUSDT','BNBUSDT','XRPUSDT','SOLUSDT','USDCUSDT','TRXUSDT','DOGEUSDT','ADAUSDT','BCHUSDT','LINKUSDT','AVAXUSDT','XLMUSDT','LTCUSDT','SUIUSDT','HBARUSDT','ZECUSDT','SHIBUSDT','TONUSDT','DOTUSDT','UNIUSDT','NEARUSDT','AAVEUSDT','ETCUSDT','APTUSDT','ICPUSDT','FILUSDT','ARBUSDT','OPUSDT','ATOMUSDT','INJUSDT','VETUSDT','RENDERUSDT','FETUSDT','ALGOUSDT','GRTUSDT','THETAUSDT','EOSUSDT','MKRUSDT','RUNEUSDT','JUPUSDT','WLDUSDT','SEIUSDT','TIAUSDT','PEPEUSDT','BONKUSDT','ENAUSDT','PENDLEUSDT','POLUSDT','CRVUSDT'],f:[['1h','۱ ساعته'],['1d','روزانه']]},iran:{title:'تحلیل بورس ایران',s:['شاخص کل','شاخص هم‌وزن','نماد دلخواه'],f:[['1h','۱ ساعته'],['1d','روزانه']]}};let staleCryptoData=false;let market='gold',tf='5m',bars=[],backtestTrades=[],lastPortfolioR=[],manualChannel=null,manualChannelMode=false,manualChannelPoints=[];let channelUndoStack=[],channelRedoStack=[],channelLocked=false,autoChannelProposal=null;const chartViews={price:{count:100,end:0},rsi:{count:100,end:0}};const $=x=>document.getElementById(x);
 const channelStorageKey=()=> 'smartTraderAI.channel.'+market+'.'+$('symbol').value+'.'+tf;
@@ -2013,6 +2026,81 @@ if(signalAlertButton)signalAlertButton.addEventListener('click',async()=>{
 });
 if($('signal'))new MutationObserver(checkForFreshSignal).observe($('signal'),{childList:true,subtree:true,characterData:true});
 updateSignalAlertUI();
+
+
+/* Iran market data: TSETMC public endpoints, defensive parsing */
+let iranInstrumentCode=null,iranSymbolResolved='';
+const IRAN_API='https://cdn.tsetmc.com/api';
+const irNum=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
+const irFmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
+function irText(v){return String(v??'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').trim()}
+async function irFetch(path){
+ const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),12000):null;
+ try{const res=await fetch(IRAN_API+path,ctl?{signal:ctl.signal}:{});if(!res.ok)throw Error('HTTP '+res.status);return await res.json()}
+ finally{if(t)clearTimeout(t)}
+}
+function irFindObjects(root,predicate,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){for(const v of root)irFindObjects(v,predicate,out)}else{if(predicate(root))out.push(root);for(const v of Object.values(root))if(v&&typeof v==='object')irFindObjects(v,predicate,out)}return out}
+async function iranResolveSymbol(symbol){
+ const raw=await irFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol));
+ const rows=irFindObjects(raw,x=>x.insCode!==undefined||x.insID!==undefined||x.instrumentID!==undefined);
+ const wanted=irText(symbol);
+ const exact=rows.filter(x=>[x.lVal18AFC,x.lVal30,x.symbol,x.instrumentName,x.name].some(v=>irText(v)===wanted));
+ const candidates=exact.length?exact:rows.filter(x=>Object.values(x).some(v=>typeof v==='string'&&irText(v)===wanted));
+ const best=candidates.find(x=>x.insCode!==undefined)||candidates[0];
+ if(!best)throw Error('نماد دقیق در جست‌وجوی TSETMC پیدا نشد؛ املای نماد را بررسی کن.');
+ const code=String(best.insCode??best.insID??best.instrumentID??'');
+ if(!/^\d+$/.test(code))throw Error('شناسه معتبر نماد از TSETMC دریافت نشد.');
+ return code;
+}
+async function iranLoadQuote(){
+ const sym=irText($('iranSymbol').value);if(!sym)throw Error('نماد را وارد کن.');
+ $('iranState').textContent='در حال دریافت…';$('irQuoteNote').textContent='در حال جست‌وجوی نماد در TSETMC…';
+ const code=await iranResolveSymbol(sym),raw=await irFetch('/ClosingPrice/GetClosingPriceInfo/'+code);
+ const q=raw?.closingPriceInfo??raw?.ClosingPriceInfo??raw;
+ const last=irNum(q.pDrCotVal??q.lastPrice??q.last),close=irNum(q.pClosing??q.closePrice??q.close),yesterday=irNum(q.priceYesterday??q.yesterdayPrice);
+ const volume=irNum(q.qTotTran5J??q.volume),value=irNum(q.qTotCap??q.value);
+ if(last===null&&close===null)throw Error('پاسخ قیمت ساختار قابل‌شناسایی ندارد.');
+ const change=close!==null&&yesterday!==null&&yesterday!==0?(close-yesterday)/yesterday*100:null;
+ $('irLast').textContent=irFmt(last);$('irClose').textContent=irFmt(close);$('irChange').textContent=change===null?'—':(change>0?'+':'')+irFmt(change)+'٪';
+ $('irVolume').textContent=irFmt(volume);$('irValue').textContent=irFmt(value);
+ iranInstrumentCode=code;iranSymbolResolved=sym;
+ $('irQuoteNote').textContent='شناسه TSETMC: '+code+' · دریافت: '+new Date().toLocaleString('fa-IR')+' · قیمت و ارزش به واحد خام اعلامی منبع (معمولاً ریال)؛ داده لحظه‌ای ممکن است با تأخیر باشد.';
+ $('iranState').textContent='داده نماد دریافت شد';
+ await iranLoadFlow(code);
+}
+async function iranLoadFlow(code){
+ try{const raw=await irFetch('/ClientType/GetClientType/'+code+'/1/0');const x=raw?.clientType??raw;const buy=irNum(x.buy_CountI??x.buyICount),sell=irNum(x.sell_CountI??x.sellICount),buyV=irNum(x.buy_I_Volume??x.buyIVolume),sellV=irNum(x.sell_I_Volume??x.sellIVolume);
+ $('irFlow').textContent=buyV===null||sellV===null?'داده در دسترس نیست':irFmt(buyV-sellV)+' سهم';
+ $('irQuoteNote').textContent+=' · خالص حجم حقیقی: '+(buyV===null||sellV===null?'ناموجود':irFmt(buyV-sellV)+' سهم')+'؛ ارزش پول حقیقی از این پاسخ به‌تنهایی قابل تأیید نیست.';
+ }catch(e){$('irFlow').textContent='ناموجود';$('irQuoteNote').textContent+=' · دریافت جریان حقیقی ناموفق: '+e.message}
+}
+async function iranLoadIndices(){
+ $('irIndexNote').textContent='در حال دریافت شاخص‌ها از TSETMC…';
+ try{
+ const raw=await irFetch('/Index/GetIndexB1LastAll/All/1');
+ const rows=irFindObjects(raw,x=>(x.lVal18AFC!==undefined||x.indexName!==undefined||x.name!==undefined)&&(x.xNivInuClMOM!==undefined||x.insCode!==undefined||x.indexValue!==undefined||x.lastValue!==undefined));
+ const norm=rows.map(x=>({name:irText(x.lVal18AFC??x.indexName??x.name),value:irNum(x.xNivInuClMOM??x.indexValue??x.lastValue),change:irNum(x.xVarIdx??x.change)})).filter(x=>x.name&&x.value!==null);
+ const all=norm.find(x=>/شاخص کل(?! هم)/.test(x.name)),equal=norm.find(x=>/هم.?وزن/.test(x.name));
+ $('irIndexAll').textContent=all?irFmt(all.value):'در پاسخ پیدا نشد';$('irIndexEqual').textContent=equal?irFmt(equal.value):'در پاسخ پیدا نشد';
+ $('irIndexNote').textContent=norm.length?'دریافت '+norm.length+' رکورد شاخص · '+new Date().toLocaleString('fa-IR')+' · ممکن است نام شاخص در ساختار پاسخ منبع متفاوت باشد.':'پاسخ دریافت شد اما رکورد شاخص قابل‌خواندن پیدا نشد.';
+ }catch(e){$('irIndexNote').textContent='دریافت شاخص‌ها ناموفق بود: '+e.message}
+}
+async function iranLoadCodal(){
+ const host=$('irCodalRows');host.textContent='در حال دریافت اطلاعیه‌های نماد…';
+ if(!iranInstrumentCode){host.textContent='ابتدا نماد را دریافت کن.';return}
+ try{
+ const raw=await irFetch('/Codal/GetPreparedDataByInsCode/10/'+iranInstrumentCode);
+ const rows=irFindObjects(raw,x=>x.title!==undefined||x.titletype!==undefined||x.tracingNo!==undefined||x.TracingNo!==undefined);
+ const unique=[];const seen=new Set();
+ for(const x of rows){const title=irText(x.title??x.Title??x.titletype??x.Titletype);const key=String(x.tracingNo??x.TracingNo??title);if(title&&!seen.has(key)){seen.add(key);unique.push({title,date:x.publishDate??x.PublishDate??x.date??x.Date??'',url:x.url??x.Url??''})}}
+ host.replaceChildren();
+ if(!unique.length){host.textContent='اطلاعیه قابل‌نمایشی در پاسخ TSETMC پیدا نشد؛ این به معنی نبود اطلاعیه در کدال نیست.';return}
+ unique.slice(0,10).forEach(x=>{const d=document.createElement('div');d.className='detail';d.textContent=x.title+(x.date?' · '+x.date:'');host.append(d)});
+ }catch(e){host.textContent='دریافت اطلاعیه‌ها ناموفق بود: '+e.message+' · برای بررسی قطعی، جست‌وجوی مستقیم کدال لازم است.'}
+}
+$('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catch(e){$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent='داده معتبر دریافت نشد: '+e.message}});
+$('iranIndexLoad')?.addEventListener('click',iranLoadIndices);
+$('iranCodalLoad')?.addEventListener('click',iranLoadCodal);
 
 scheduleAutoMarketRefresh(2500);
 </script></body></html>
