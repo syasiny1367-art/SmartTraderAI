@@ -1,0 +1,72 @@
+/**
+ * Smart Trader AI — read-only TSETMC proxy for Render.
+ * Node 22+, no third-party dependencies.
+ */
+const http = require("node:http");
+
+const UPSTREAMS = ["https://cdn.tsetmc.com/api", "https://cdn10.tsetmc.com/api"];
+const MAX_BYTES = 5_000_000;
+const PORT = Number(process.env.PORT || 10000);
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "*";
+
+function cors(origin) {
+  const allow = ALLOWED_ORIGIN === "*" ? "*" : (origin === ALLOWED_ORIGIN ? origin : "null");
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Accept, Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
+}
+function validPath(path) {
+  return typeof path === "string" && path.startsWith("/") && !path.startsWith("//") &&
+    !path.includes("//") && path.length <= 1500 && !/[.%\\#]/.test(path) &&
+    /^\/[A-Za-z0-9_./?=&,\[\]-]+$/.test(path) &&
+    !/(?:^|[?&])(?:url|host|proxy)=/i.test(path);
+}
+const server = http.createServer(async (req, res) => {
+  const headers = cors(req.headers.origin || "");
+  const send = (status, body, type = "text/plain; charset=utf-8") => {
+    res.writeHead(status, { ...headers, "Content-Type": type, "Cache-Control": "no-store" });
+    res.end(body);
+  };
+  if (req.method === "OPTIONS") { res.writeHead(204, headers); return res.end(); }
+  if (req.method !== "GET") return send(405, "Method not allowed");
+  let url;
+  try { url = new URL(req.url, "http://localhost"); } catch { return send(400, "Invalid URL"); }
+  if (url.pathname === "/health") {
+    return send(200, JSON.stringify({ service: "Smart Trader AI TSETMC proxy", status: "ready", upstreams: UPSTREAMS.length }), "application/json; charset=utf-8");
+  }
+  const path = url.searchParams.get("path") || "";
+  if (!validPath(path)) return send(400, "Invalid TSETMC API path");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  let lastStatus = 502;
+  try {
+    for (const base of UPSTREAMS) {
+      try {
+        const upstream = await fetch(base + path, {
+          method: "GET", redirect: "error", signal: controller.signal,
+          headers: { Accept: "application/json" }
+        });
+        if (!upstream.ok) { lastStatus = upstream.status; continue; }
+        const type = upstream.headers.get("content-type") || "";
+        if (type && !/json/i.test(type)) return send(502, "Upstream did not return JSON");
+        const declared = Number(upstream.headers.get("content-length") || 0);
+        if (declared > MAX_BYTES) return send(502, "Upstream response too large");
+        const bytes = Buffer.from(await upstream.arrayBuffer());
+        if (bytes.length > MAX_BYTES) return send(502, "Upstream response too large");
+        res.writeHead(200, { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        return res.end(bytes);
+      } catch (error) {
+        if (error && error.name === "AbortError") throw error;
+      }
+    }
+    return send(502, "TSETMC upstream unavailable (last HTTP " + lastStatus + ")");
+  } catch (error) {
+    return send(error && error.name === "AbortError" ? 504 : 502,
+      error && error.name === "AbortError" ? "Upstream timeout" : "Proxy request failed");
+  } finally { clearTimeout(timer); }
+});
+server.listen(PORT, "0.0.0.0", () => console.log("Smart Trader AI proxy listening on " + PORT));
