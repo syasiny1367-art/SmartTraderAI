@@ -2094,7 +2094,11 @@ async function irFetch(path){
  const errors=[],checks=[];
  if(typeof navigator!=='undefined'&&navigator.onLine===false)throw Error('گوشی در حال حاضر آفلاین است؛ اتصال اینترنت را بررسی کن.');
  const proxyBase=IRAN_DATA_PROXY_URL.trim().replace(/\/$/,'');
- const targets=proxyBase?[{base:proxyBase,url:p=>proxyBase+'/?path='+encodeURIComponent(p),label:'HTTPS proxy'},...IRAN_API_HOSTS.map(base=>({base,url:p=>base+p,label:new URL(base).hostname}))]:IRAN_API_HOSTS.map(base=>({base,url:p=>base+p,label:new URL(base).hostname}));
+ const targets=[
+  ...(proxyBase?[{base:proxyBase,url:p=>proxyBase+'/?path='+encodeURIComponent(p),label:'واسط اختصاصی'}]:[]),
+  ...IRAN_API_HOSTS.map(base=>({base,url:p=>base+p,label:new URL(base).hostname})),
+  {base:'https://api.allorigins.win',url:p=>'https://api.allorigins.win/raw?url='+encodeURIComponent(IRAN_API_HOSTS[0]+p),label:'واسط عمومی جایگزین'}
+ ];
  for(const target of targets){
   const base=target.base,host=target.label,started=Date.now();
   const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),12000):null;
@@ -2122,7 +2126,7 @@ async function irFetch(path){
  const local=location.protocol==='file:';
  const context=local?' فایل از حافظه گوشی با مبدأ file:// باز شده است.':'';
  const online=typeof navigator!=='undefined'&&navigator.onLine===false?' گوشی آفلاین گزارش شده است.':'';
- throw Error('هر دو درگاه TSETMC ناموفق بودند.'+context+online+' جزئیات: '+errors.join('؛ ')+'. اگر خطا CORS/عدم دسترسی باشد، باید منبع داده از یک واسط HTTPS مجاز و پایدار دریافت شود؛ تغییر ظاهری کد HTML به‌تنهایی این محدودیت را رفع نمی‌کند.');
+ throw Error('تمام مسیرهای دریافت TSETMC ناموفق بودند.'+context+online+' جزئیات: '+errors.join('؛ ')+'.');
 }
 function irFindObjects(root,predicate,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){for(const v of root)irFindObjects(v,predicate,out)}else{if(predicate(root))out.push(root);for(const v of Object.values(root))if(v&&typeof v==='object')irFindObjects(v,predicate,out)}return out}
 async function iranResolveSymbol(symbol){
