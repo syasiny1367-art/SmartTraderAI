@@ -2140,7 +2140,11 @@ async function iranLoadMarketWatch(){
   if(!iranMarketWatchRows.length)throw Error('پاسخ دریافت شد اما ساختار ردیف‌های دیده‌بان قابل‌تشخیص نبود.');
   irRenderMarketWatch();
   if(note)note.textContent='دریافت '+iranMarketWatchRows.length+' نماد از دیده‌بان تجمیعی TSETMC · همه ردیف‌های دریافتی در جدول نمایش داده می‌شوند · '+new Date().toLocaleString('fa-IR');
- }catch(e){if(note)note.textContent='دیده‌بان کل بازار دریافت نشد: '+e.message+' · اگر خطای 403/303 یا CORS باشد، احتمال محدودیت جغرافیایی/شبکه وجود دارد؛ داده ساختگی نمایش داده نمی‌شود.'}
+ }catch(e){
+  const msg=e?.message||String(e);window.iranLastDataError={area:'دیده‌بان نمادها',message:msg,at:new Date().toISOString()};
+  iranMarketWatchRows=[];const body=$('irMarketWatchRows');if(body)body.innerHTML='<tr><td colspan="6" style="padding:10px">داده دریافت نشد؛ اتصال منبع را بررسی کن.</td></tr>';
+  if(note)note.textContent='دیده‌بان کل بازار دریافت نشد: '+msg+' · زمان خطا: '+new Date().toLocaleString('fa-IR')+' · برای تلاش مجدد دکمه دریافت فهرست نمادها را بزن. داده قبلی یا ساختگی نمایش داده نمی‌شود.';
+ }
 }
 $('iranMarketWatchRefresh')?.addEventListener('click',iranLoadMarketWatch);
 $('irMarketWatchSearch')?.addEventListener('input',irRenderMarketWatch);
@@ -2298,7 +2302,13 @@ async function iranLoadAllIndustries(){
   iranLoadMarketCap();
   if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه'+breadth;
   if($('irIndexNote'))$('irIndexNote').textContent='شاخص کل: '+irFmt(main?.value)+' · تغییر شاخص کل: '+irPct(main?.change)+' · هم‌وزن: '+irFmt(equal?.value)+' · زمان دریافت: '+new Date().toLocaleString('fa-IR');
- }catch(e){if(status)status.textContent='دریافت شاخص‌های صنعتی ناموفق: '+e.message+' · داده قبلی پاک نشد.'}
+ }catch(e){
+  const msg=e?.message||String(e);window.iranLastDataError={area:'شاخص‌ها و صنایع',message:msg,at:new Date().toISOString()};
+  if($('irIndexAll'))$('irIndexAll').textContent='ناموجود';if($('irIndexEqual'))$('irIndexEqual').textContent='ناموجود';
+  if($('irIndexNote'))$('irIndexNote').textContent='اتصال شاخص‌ها ناموفق بود: '+msg;
+  iranIndustryRows=[];if($('irIndustryCount'))$('irIndustryCount').textContent='۰';if($('irIndustryOutperform'))$('irIndustryOutperform').textContent='ناموجود';if($('irIndustryLeader'))$('irIndustryLeader').textContent='ناموجود';if($('irIndustryLag'))$('irIndustryLag').textContent='ناموجود';irRenderIndustries();
+  if(status)status.textContent='دریافت شاخص‌های صنعتی ناموفق بود: '+msg+' · زمان خطا: '+new Date().toLocaleString('fa-IR')+' · دکمه به‌روزرسانی را برای تلاش مجدد بزن.';
+ }
 }
 $('iranIndustriesRefresh')?.addEventListener('click',iranLoadAllIndustries);
 $('iranMarketCapRefresh')?.addEventListener('click',iranLoadMarketCap);
