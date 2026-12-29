@@ -2097,7 +2097,9 @@ async function irFetch(path){
  const targets=[
   ...(proxyBase?[{base:proxyBase,url:p=>proxyBase+'/?path='+encodeURIComponent(p),label:'واسط اختصاصی'}]:[]),
   ...IRAN_API_HOSTS.map(base=>({base,url:p=>base+p,label:new URL(base).hostname})),
-  {base:'https://api.allorigins.win',url:p=>'https://api.allorigins.win/raw?url='+encodeURIComponent(IRAN_API_HOSTS[0]+p),label:'واسط عمومی جایگزین'}
+  {base:'https://api.allorigins.win',url:p=>'https://api.allorigins.win/raw?url='+encodeURIComponent(IRAN_API_HOSTS[0]+p),label:'AllOrigins'},
+  {base:'https://corsproxy.io',url:p=>'https://corsproxy.io/?url='+encodeURIComponent(IRAN_API_HOSTS[0]+p),label:'CorsProxy'},
+  {base:'https://api.codetabs.com',url:p=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(IRAN_API_HOSTS[0]+p),label:'CodeTabs'}
  ];
  for(const target of targets){
   const base=target.base,host=target.label,started=Date.now();
