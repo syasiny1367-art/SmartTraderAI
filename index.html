@@ -60,7 +60,7 @@
 <div class="metric"><span>تغییر روزانه</span><b id="irChange">—</b></div><div class="metric"><span>حجم معاملات</span><b id="irVolume">—</b></div>
 <div class="metric"><span>ارزش معاملات</span><b id="irValue">—</b></div><div class="metric"><span>خالص خرید حقیقی (تخمینی حجمی)</span><b id="irFlow">—</b></div>
 </div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
-<div class="row"><button id="iranDiagRun" type="button">آزمایش اتصال منابع داده</button></div><div class="note" id="iranDiagNote">برای تشخیص دقیق، آزمایش اتصال را اجرا کن؛ وضعیت TSETMC و نرخ ارز جداگانه بررسی می‌شود.</div>
+<div class="row"><button id="iranDiagRun" type="button">آزمایش اتصال منابع داده</button><button id="iranRefreshAll" type="button">تلاش مجدد همه داده‌ها</button></div><div class="note" id="iranDiagNote">آزمایش اتصال، وضعیت TSETMC و نرخ ارز را جداگانه بررسی می‌کند. دکمه تلاش مجدد همه منابع را یک‌جا تازه‌سازی می‌کند.</div>
 <div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
 <div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button><button id="iranIndustryExport" type="button">خروجی CSV صنایع</button><button id="iranMarketCapRefresh" type="button">دریافت ارزش بازار</button></div>
 <div class="metrics">
@@ -2051,27 +2051,33 @@ const irNum=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const irFmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
 function irText(v){return String(v??'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').trim()}
 async function irFetch(path){
- const errors=[];
+ const errors=[],checks=[];
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)throw Error('گوشی در حال حاضر آفلاین است؛ اتصال اینترنت را بررسی کن.');
  for(const base of IRAN_API_HOSTS){
-  const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),10000):null;
+  const host=new URL(base).hostname,started=Date.now();
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),12000):null;
   try{
    const res=await fetch(base+path,{...(ctl?{signal:ctl.signal}:{}),cache:'no-store',headers:{Accept:'application/json'}});
-   if(!res.ok)throw Error('HTTP '+res.status+' از '+new URL(base).hostname);
+   if(!res.ok)throw Error('HTTP '+res.status+' از '+host);
    const type=res.headers.get('content-type')||'';
-   if(type&&!/json/i.test(type))throw Error('پاسخ JSON نیست ('+type+') از '+new URL(base).hostname);
+   if(type&&!/json/i.test(type))throw Error('پاسخ JSON نیست ('+type+') از '+host);
    const data=await res.json();
-   if(data===null||typeof data!=='object')throw Error('ساختار پاسخ نامعتبر از '+new URL(base).hostname);
+   if(data===null||typeof data!=='object')throw Error('ساختار پاسخ نامعتبر از '+host);
    window.iranLastApiHost=base;
+   checks.push({host,ok:true,ms:Date.now()-started,at:new Date().toISOString()});
+   window.iranApiDiagnostics=[...checks,...(window.iranApiDiagnostics||[])].slice(0,12);
    return data;
   }catch(e){
-   if(e?.name==='AbortError')errors.push('مهلت پاسخ '+new URL(base).hostname+' تمام شد');
-   else if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e?.message||'')))errors.push('عدم دسترسی مرورگر به '+new URL(base).hostname+' (احتمال CORS یا محدودیت شبکه)');
-   else errors.push(e.message||String(e));
+   const reason=e?.name==='AbortError'?'مهلت پاسخ تمام شد':e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e?.message||''))?'عدم دسترسی مرورگر؛ احتمال CORS یا محدودیت شبکه':(e.message||String(e));
+   errors.push(host+': '+reason);
+   checks.push({host,ok:false,ms:Date.now()-started,error:reason,at:new Date().toISOString()});
   }finally{if(t)clearTimeout(t)}
  }
+ window.iranApiDiagnostics=[...checks,...(window.iranApiDiagnostics||[])].slice(0,12);
  const local=location.protocol==='file:';
- const context=local?' فایل با مبدأ محلی file:// اجرا شده است.':'';
- throw Error('هر دو درگاه TSETMC ناموفق بودند.'+context+' جزئیات: '+errors.join('؛ ')+'. اگر پاسخ 403/303 باشد، احتمال محدودیت جغرافیایی/شبکه وجود دارد و به پراکسی مجاز با خروجی ایران نیاز است.');
+ const context=local?' فایل از حافظه گوشی با مبدأ file:// باز شده است.':'';
+ const online=typeof navigator!=='undefined'&&navigator.onLine===false?' گوشی آفلاین گزارش شده است.':'';
+ throw Error('هر دو درگاه TSETMC ناموفق بودند.'+context+online+' جزئیات: '+errors.join('؛ ')+'. اگر خطا CORS/عدم دسترسی باشد، باید منبع داده از یک واسط HTTPS مجاز و پایدار دریافت شود؛ تغییر ظاهری کد HTML به‌تنهایی این محدودیت را رفع نمی‌کند.');
 }
 function irFindObjects(root,predicate,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){for(const v of root)irFindObjects(v,predicate,out)}else{if(predicate(root))out.push(root);for(const v of Object.values(root))if(v&&typeof v==='object')irFindObjects(v,predicate,out)}return out}
 async function iranResolveSymbol(symbol){
@@ -2206,9 +2212,18 @@ async function iranRunDiagnostics(){
   catch(e){return j.label+': ناموفق · '+e.message}
  }));
  lines.push(...fx);
- out.textContent=lines.join(' | ')+' · زمان آزمایش: '+new Date().toLocaleString('fa-IR');
+ const origin='مبدأ اجرا: '+location.protocol+' · وضعیت اینترنت: '+(navigator.onLine?'متصل':'آفلاین')+' · آخرین درگاه موفق TSETMC: '+(window.iranLastApiHost||'هیچ‌کدام');
+ out.textContent=lines.join(' | ')+' | '+origin+' · زمان آزمایش: '+new Date().toLocaleString('fa-IR');
  $('iranState').textContent=lines.every(x=>x.includes('موفق'))?'همه آزمون‌ها موفق':'برخی آزمون‌ها ناموفق‌اند';
 }
+async function iranRefreshAllSources(){
+ const note=$('iranDiagNote');if(note)note.textContent='در حال تلاش مجدد برای دریافت قیمت نماد، دیده‌بان، شاخص‌ها و نرخ ارز…';
+ const jobs=[['قیمت نماد',()=>iranLoadQuote()],['دیده‌بان بازار',()=>iranLoadMarketWatch()],['شاخص‌ها و صنایع',()=>iranLoadAllIndustries()],['نرخ ارز',()=>iranLoadFx()]];
+ const results=await Promise.allSettled(jobs.map(async j=>{await j[1]();return j[0]}));
+ const report=results.map((r,i)=>jobs[i][0]+': '+(r.status==='fulfilled'?'درخواست اجرا شد':'خطا · '+(r.reason?.message||r.reason))).join(' | ');
+ if(note)note.textContent=report+' · این وضعیت اجرای درخواست‌هاست؛ موفقیت واقعی هر منبع در پیام همان بخش مشخص می‌شود.';
+}
+$('iranRefreshAll')?.addEventListener('click',iranRefreshAllSources);
 $('iranDiagRun')?.addEventListener('click',iranRunDiagnostics);
 $('iranIndexLoad')?.addEventListener('click',iranLoadAllIndustries);
 $('iranCodalLoad')?.addEventListener('click',iranLoadCodal);
