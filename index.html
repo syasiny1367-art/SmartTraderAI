@@ -2232,10 +2232,11 @@ async function iranLoadMarketCap(){
   const raw=await irFetch('/ClosingPrice/GetMarketCap/');
   const cap=irFirstNumber(raw,['marketCap','MarketCap','marketValue','MarketValue','totalMarketCap','TotalMarketCap','totalValue','TotalValue']);
   if(cap===null)throw Error('پاسخ منبع فاقد فیلد ارزش بازار قابل‌تأیید است.');
-  window.iranMarketCapRial=cap;
-  $('irMarketCapRial').textContent=irFmt(cap)+' ریال';
+  if(cap<=0)throw Error('مقدار ارزش بازار صفر یا منفی است و معتبر تلقی نمی‌شود.');
+  window.iranMarketCapRaw=cap;
+  $('irMarketCapRial').textContent=irFmt(cap)+' · واحد خام نامشخص';
   iranRenderDollarMarketCap();
-  if(note)note.textContent='پاسخ ارزش بازار دریافت شد؛ واحد پولی خام هنوز تأیید نشده است، بنابراین تبدیل دلاری انجام نمی‌شود · زمان دریافت: '+new Date().toLocaleString('fa-IR')+'.';
+  if(note)note.textContent='مقدار خام از پاسخ TSETMC دریافت شد؛ واحد ریال/تومان و دامنه پوشش هنوز مستقلاً تأیید نشده است، بنابراین برچسب ریالی یا تبدیل دلاری قطعی ارائه نمی‌شود · زمان دریافت: '+new Date().toLocaleString('fa-IR')+'.';
  }catch(e){$('irMarketCapRial').textContent='ناموجود';$('irMarketCapFree').textContent='—';$('irMarketCapAgreed').textContent='—';if(note)note.textContent='ارزش بازار فعلاً قابل تأیید نیست: '+e.message+'؛ عدد تخمینی نمایش داده نمی‌شود.'}
 }
 function iranRenderDollarMarketCap(){
@@ -2276,7 +2277,8 @@ async function iranLoadAllIndustries(){
    (x.xDrNivJIdx004!==undefined||x.xNivInuClMOM!==undefined||x.indexValue!==undefined||x.lastValue!==undefined||x.xVarIdxJRfV!==undefined||x.xVarIdx!==undefined)
   );
   if(!list.length)throw Error('پاسخ TSETMC دریافت شد اما رکورد شاخص با فیلدهای شناخته‌شده پیدا نشد؛ قالب پاسخ تغییر کرده یا داده خالی است.');
-  const norm=list.map(x=>({name:irText(irPick(x,['lVal30','lVal18AFC','indexName','name'])),code:String(irPick(x,['insCode','insID'])??''),value:irNum(irPick(x,['xDrNivJIdx004','xNivInuClMOM','indexValue','lastValue'])),change:irNum(irPick(x,['xVarIdxJRfV','xVarIdx','changePercent','percentageChange'])),stamp:irPick(x,['hEven','time'])})).filter(x=>x.name&&x.value!==null);
+  const rawNorm=list.map(x=>({name:irText(irPick(x,['lVal30','lVal18AFC','indexName','name'])),code:String(irPick(x,['insCode','insID'])??''),value:irNum(irPick(x,['xDrNivJIdx004','xNivInuClMOM','indexValue','lastValue'])),change:irNum(irPick(x,['xVarIdxJRfV','xVarIdx','changePercent','percentageChange'])),stamp:irPick(x,['hEven','time'])})).filter(x=>x.name&&x.value!==null);
+  const norm=[...new Map(rawNorm.map(x=>[x.code||x.name,x])).values()];
   const main=norm.find(x=>/شاخص کل(?!\s*هم)/.test(x.name));
   const equal=norm.find(x=>/هم.?وزن/.test(x.name));
   if(main){$('irIndexAll').textContent=irFmt(main.value);window.iranMainIndexChange=main.change}
