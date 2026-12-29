@@ -2313,7 +2313,7 @@ $('iranIndustryExport')?.addEventListener('click',()=>{
 });
 
 /* Whole-market preliminary EPS screening. This is not a substitute for verified financial statements. */
-let irFundBatchCursor=0,irFundBatchResults=[];
+let irFundBatchCursor=0,irFundBatchResults=[],irFundBatchBusy=false;
 function irRenderFundBatch(){
  const body=$('irFundBatchRows');if(!body)return;body.replaceChildren();
  const rows=irFundBatchResults.slice().sort((a,b)=>(b.pe??-Infinity)-(a.pe??-Infinity));
@@ -2326,6 +2326,7 @@ function irRenderFundBatch(){
 }
 async function iranRunFundBatch(){
  const status=$('irFundBatchStatus');
+ if(irFundBatchBusy){status.textContent='یک عملیات غربالگری در حال اجراست؛ پس از پایان آن دوباره اقدام کن.';return}
  if(!iranMarketWatchRows.length){status.textContent='ابتدا دیده‌بان بازار را دریافت می‌کنم…';await iranLoadMarketWatch()}
  if(!iranMarketWatchRows.length){status.textContent='فهرست نمادها در دسترس نیست؛ غربالگری شروع نشد.';return}
  const source=iranMarketWatchRows.filter(x=>x.code&&x.symbol);
@@ -2333,6 +2334,7 @@ async function iranRunFundBatch(){
  const todo=source.filter(x=>!known.has(x.code)).slice(0,20);
  if(!todo.length){status.textContent='تمام '+source.length+' نماد دریافتی بررسی شده‌اند. برای بررسی مجدد صفحه را تازه‌سازی کن.';return}
  status.textContent='در حال بررسی '+todo.length+' نماد؛ برای جلوگیری از فشار به منبع، درخواست‌ها با محدودیت هم‌زمانی اجرا می‌شوند…';
+ irFundBatchBusy=true;
  let next=0,done=0;
  async function worker(){
   while(true){
@@ -2348,12 +2350,14 @@ async function iranRunFundBatch(){
    irRenderFundBatch();
   }
  }
- await Promise.all([worker(),worker(),worker()]);
+ try{await Promise.all([worker(),worker(),worker()]);}
+ finally{irFundBatchBusy=false}
  irFundBatchCursor=irFundBatchResults.length;
  status.textContent='این بسته تمام شد: '+todo.length+' نماد · مجموع بررسی‌شده '+irFundBatchResults.length+' از '+source.length+' · برای ادامه «بررسی ۲۰ نماد بعدی» را بزن. P/Eها موقت‌اند و دوره EPS تأیید نشده است.';
 }
 $('irFundBatchRun')?.addEventListener('click',()=>iranRunFundBatch().catch(e=>{$('irFundBatchStatus').textContent='خطای غربالگری: '+e.message}));
 $('irFundBatchRetry')?.addEventListener('click',async()=>{
+ if(irFundBatchBusy){$('irFundBatchStatus').textContent='یک عملیات دیگر در حال اجراست؛ ابتدا منتظر پایان آن بمان.';return}
  const failed=irFundBatchResults.filter(x=>String(x.status).startsWith('خطای دریافت:'));
  if(!failed.length){$('irFundBatchStatus').textContent='مورد خطاداری برای تلاش مجدد ثبت نشده است.';return}
  const codes=new Set(failed.map(x=>x.code));irFundBatchResults=irFundBatchResults.filter(x=>!codes.has(x.code));irRenderFundBatch();
