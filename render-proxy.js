@@ -44,6 +44,40 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/health") {
     return send(200, JSON.stringify({ service: "Smart Trader AI TSETMC proxy", status: "ready", upstreams: UPSTREAMS.length }), "application/json; charset=utf-8");
   }
+  if (url.pathname === "/diagnostics") {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const path = "/Instrument/GetInstrumentSearch/" + encodeURIComponent("فولاد");
+    const attempts = [];
+    try {
+      for (const base of UPSTREAMS) {
+        try {
+          const upstream = await fetch(base + path, {
+            method: "GET", redirect: "error", signal: controller.signal,
+            headers: { Accept: "application/json" }
+          });
+          const body = await upstream.text();
+          let parsed = null;
+          try { parsed = JSON.parse(body); } catch {}
+          const valid = upstream.ok && parsed !== null && typeof parsed === "object";
+          attempts.push({ host: new URL(base).hostname, httpStatus: upstream.status,
+            contentType: upstream.headers.get("content-type") || "", json: parsed !== null,
+            bytes: Buffer.byteLength(body), valid });
+          if (valid) return send(200, JSON.stringify({
+            service: "Smart Trader AI TSETMC proxy", status: "connected",
+            upstream: new URL(base).hostname, testSymbol: "فولاد",
+            responseBytes: Buffer.byteLength(body), attempts
+          }), "application/json; charset=utf-8");
+        } catch (error) {
+          attempts.push({ host: new URL(base).hostname,
+            error: error && error.name === "AbortError" ? "timeout" : "request_failed" });
+          if (error && error.name === "AbortError") break;
+        }
+      }
+      return send(502, JSON.stringify({ service: "Smart Trader AI TSETMC proxy",
+        status: "upstream_unavailable", attempts }), "application/json; charset=utf-8");
+    } finally { clearTimeout(timer); }
+  }
   const path = url.searchParams.get("path") || "";
   if (!validPath(path)) return send(400, "Invalid TSETMC API path");
   const safePath = decodeURIComponent(path);
