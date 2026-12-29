@@ -2219,8 +2219,9 @@ function irRenderIndustries(){
  let rows=iranIndustryRows.filter(x=>x.name.toLowerCase().includes(q));
  rows.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'fa'):sort==='value'?(b.value??-Infinity)-(a.value??-Infinity):sort==='relative'?(b.relative??-Infinity)-(a.relative??-Infinity):(b.change??-Infinity)-(a.change??-Infinity));
  const body=$('irIndustryRows');if(!body)return;body.replaceChildren();
+ const summary=$('irIndustryStatus');if(summary&&iranIndustryRows.length)summary.textContent='نمایش '+rows.length+' از '+iranIndustryRows.length+' صنعت/زیرصنعت · مرتب‌سازی: '+({change:'بازده روزانه',relative:'عملکرد نسبی',name:'نام',value:'مقدار شاخص'}[sort]||'بازده روزانه')+' · عملکرد نسبی مثبت یعنی صنعت از شاخص کل بهتر بوده است.';
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.style.padding='10px';td.textContent='شاخص صنعتی معتبر برای این جست‌وجو پیدا نشد.';tr.append(td);body.append(tr);return}
- for(const x of rows){const tr=document.createElement('tr');for(const val of [x.name,irFmt(x.value),irPct(x.change),irPct(x.relative),x.code||'—']){const td=document.createElement('td');td.textContent=val;td.style.cssText='padding:8px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)}body.append(tr)}
+ rows.forEach(x=>{const tr=document.createElement('tr');const state=x.relative===null?'قابل‌مقایسه نیست':x.relative>0?'بهتر از شاخص کل':x.relative<0?'ضعیف‌تر از شاخص کل':'هم‌سطح شاخص کل';for(const val of [x.name,irFmt(x.value),irPct(x.change),irPct(x.relative),state+' · '+(x.code||'—')]){const td=document.createElement('td');td.textContent=val;td.style.cssText='padding:8px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)}body.append(tr)})
 }
 
 function irDeepFind(root,keys,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){root.forEach(v=>irDeepFind(v,keys,out));return out}for(const [k,v] of Object.entries(root)){if(keys.includes(k)&&v!==null&&v!==undefined&&v!=='')out.push({key:k,value:v});if(v&&typeof v==='object')irDeepFind(v,keys,out)}return out}
@@ -2304,10 +2305,11 @@ $('irIndustrySearch')?.addEventListener('input',irRenderIndustries);
 $('irIndustrySort')?.addEventListener('change',irRenderIndustries);
 $('iranIndustryExport')?.addEventListener('click',()=>{
  if(!iranIndustryRows.length){$('irIndustryStatus').textContent='ابتدا شاخص‌های صنعتی را دریافت کن.';return}
- const q=irText($('irIndustrySearch')?.value||'').toLowerCase();
+ const q=irText($('irIndustrySearch')?.value||'').toLowerCase(),sort=$('irIndustrySort')?.value||'change';
  const rows=iranIndustryRows.filter(x=>x.name.toLowerCase().includes(q));
+ rows.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'fa'):sort==='value'?(b.value??-Infinity)-(a.value??-Infinity):sort==='relative'?(b.relative??-Infinity)-(a.relative??-Infinity):(b.change??-Infinity)-(a.change??-Infinity));
  const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const csv='\\uFEFF'+[['صنعت/زیرصنعت','مقدار شاخص','تغییر روزانه درصد','اختلاف با شاخص کل درصد','شناسه شاخص'],...rows.map(x=>[x.name,x.value,x.change,x.relative,x.code])].map(r=>r.map(esc).join(',')).join('\\r\\n');
+ const csv='\\uFEFF'+[['رتبه در خروجی','صنعت/زیرصنعت','مقدار شاخص','تغییر روزانه درصد','اختلاف با شاخص کل درصد','وضعیت نسبی','شناسه شاخص'],...rows.map((x,i)=>[i+1,x.name,x.value,x.change,x.relative,x.relative===null?'قابل‌مقایسه نیست':x.relative>0?'بهتر از شاخص کل':x.relative<0?'ضعیف‌تر از شاخص کل':'هم‌سطح شاخص کل',x.code])].map(r=>r.map(esc).join(',')).join('\\r\\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='SmartTraderAI-Iran-Industry-Ranking.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 });
