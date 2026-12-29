@@ -13,7 +13,9 @@ export default {
     const headers = cors(request.headers.get("Origin") || "");
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
     if (request.method !== "GET") return new Response("Method not allowed",{status:405,headers});
-    const path = new URL(request.url).searchParams.get("path") || "";
+    const requestUrl = new URL(request.url);
+    if (requestUrl.pathname === "/health") return new Response(JSON.stringify({service:"Smart Trader AI TSETMC proxy",status:"ready",upstreams:UPSTREAMS.length}),{status:200,headers:{...headers,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+    const path = requestUrl.searchParams.get("path") || "";
     if (!path.startsWith("/") || path.startsWith("//") || path.length > 1500 ||
         !/^\/[A-Za-z0-9_./%?=&,\[\]-]+$/.test(path) || path.includes("..") ||
         /(?:^|[?&])(?:url|host|proxy)=/i.test(path)) return new Response("Invalid TSETMC API path",{status:400,headers});
