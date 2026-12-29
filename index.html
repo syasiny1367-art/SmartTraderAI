@@ -2329,8 +2329,8 @@ async function iranRunFundBatch(){
  if(irFundBatchBusy){status.textContent='یک عملیات غربالگری در حال اجراست؛ پس از پایان آن دوباره اقدام کن.';return}
  if(!iranMarketWatchRows.length){status.textContent='ابتدا دیده‌بان بازار را دریافت می‌کنم…';await iranLoadMarketWatch()}
  if(!iranMarketWatchRows.length){status.textContent='فهرست نمادها در دسترس نیست؛ غربالگری شروع نشد.';return}
- const source=iranMarketWatchRows.filter(x=>x.code&&x.symbol);
- const known=new Set(irFundBatchResults.map(x=>x.code));
+ const source=[...new Map(iranMarketWatchRows.filter(x=>x.code&&x.symbol).map(x=>[String(x.code),x])).values()];
+ const known=new Set(irFundBatchResults.map(x=>String(x.code)));
  const todo=source.filter(x=>!known.has(x.code)).slice(0,20);
  if(!todo.length){status.textContent='تمام '+source.length+' نماد دریافتی بررسی شده‌اند. برای بررسی مجدد صفحه را تازه‌سازی کن.';return}
  status.textContent='در حال بررسی '+todo.length+' نماد؛ برای جلوگیری از فشار به منبع، درخواست‌ها با محدودیت هم‌زمانی اجرا می‌شوند…';
@@ -2346,7 +2346,7 @@ async function iranRunFundBatch(){
     const pe=hit!==null&&hit>0&&item.last!==null&&item.last>0?item.last/hit:null;
     irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps:hit,pe,status:hit===null?'EPS در پاسخ شناخته نشد':hit<0?'EPS منفی؛ P/E ندارد':hit===0?'EPS صفر؛ P/E ندارد':pe===null?'P/E قابل محاسبه نیست':'P/E موقت؛ دوره EPS تأیید نشده'});
    }catch(e){irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps:null,pe:null,status:'خطای دریافت: '+String(e.message||e).slice(0,90)})}
-   done++;status.textContent='پیشرفت بسته جاری: '+done+' از '+todo.length+' · کل بررسی‌شده: '+irFundBatchResults.length;
+   done++;const completed=new Set(irFundBatchResults.map(x=>String(x.code))).size;status.textContent='پیشرفت بسته جاری: '+done+' از '+todo.length+' ('+Math.round(done/todo.length*100)+'٪) · کل نمادهای یکتا بررسی‌شده: '+completed;
    irRenderFundBatch();
   }
  }
@@ -2381,14 +2381,18 @@ $('irFundBatchAll')?.addEventListener('click',async()=>{
  if(irFundBatchBusy){status.textContent='یک عملیات دیگر در حال اجراست؛ ابتدا منتظر پایان آن بمان.';return}
  if(!iranMarketWatchRows.length){status.textContent='ابتدا فهرست بازار دریافت می‌شود…';await iranLoadMarketWatch()}
  if(!iranMarketWatchRows.length){status.textContent='فهرست بازار در دسترس نیست؛ بررسی کل بازار شروع نشد.';return}
- const total=iranMarketWatchRows.filter(x=>x.code&&x.symbol).length;
- status.textContent='بررسی خودکار آغاز شد؛ بسته‌های ۲۰تایی با سه درخواست هم‌زمان پردازش می‌شوند.';
- while(irFundBatchResults.length<total){
-  const before=irFundBatchResults.length;
+ const source=[...new Map(iranMarketWatchRows.filter(x=>x.code&&x.symbol).map(x=>[String(x.code),x])).values()];
+ const total=source.length;
+ const completed=()=>new Set(irFundBatchResults.map(x=>String(x.code))).size;
+ status.textContent='بررسی خودکار آغاز شد؛ '+total+' نماد یکتا در بسته‌های ۲۰تایی و با سه درخواست هم‌زمان پردازش می‌شوند.';
+ let previous=-1,guard=0;
+ while(completed()<total&&guard++<Math.ceil(total/20)+2){
+  previous=completed();
   await iranRunFundBatch();
-  if(irFundBatchResults.length<=before||irFundBatchResults.length>=total)break;
+  if(completed()<=previous)break;
  }
- status.textContent='بررسی خودکار پایان یافت: '+irFundBatchResults.length+' از '+total+' نماد ثبت شد؛ خطاهای دریافت را می‌توانی با دکمه تلاش مجدد دوباره بررسی کنی. P/Eها همچنان موقت‌اند.';
+ const done=completed(),failed=irFundBatchResults.filter(x=>String(x.status).startsWith('خطای دریافت:')).length;
+ status.textContent='بررسی خودکار پایان یافت: '+done+' از '+total+' نماد یکتا ('+Math.round(done/Math.max(1,total)*100)+'٪) ثبت شد؛ '+failed+' خطای دریافت باقی مانده. برای آن‌ها تلاش مجدد را بزن. P/Eها همچنان موقت‌اند.';
 });
 $('irFundBatchExport')?.addEventListener('click',()=>{
  if(!irFundBatchResults.length){$('irFundBatchStatus').textContent='ابتدا حداقل یک بسته را بررسی کن.';return}
