@@ -2050,7 +2050,7 @@ let IRAN_DATA_PROXY_URL='';
 try{IRAN_DATA_PROXY_URL=localStorage.getItem('smartTraderIranProxyUrl')||''}catch(e){}
 function iranProxyStatus(message,ok=false){const el=$('irProxyStatus');if(el){el.textContent=message;el.style.color=ok?'var(--good)':'var(--muted)'}}
 async function iranCheckProxyHealth(){
- const base=IRAN_DATA_PROXY_URL.trim().replace(/\\/$/,'');
+ const base=IRAN_DATA_PROXY_URL.trim().replace(/\/$/,'');
  if(!base){iranProxyStatus('واسط تنظیم نشده؛ درخواست مستقیم فعال است.');return false}
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
  try{
@@ -2064,11 +2064,11 @@ async function iranCheckProxyHealth(){
  finally{clearTimeout(timer)}
 }
 function iranSaveProxyUrl(){
- const field=$('irProxyUrl'),raw=String(field?.value||'').trim().replace(/\\/$/,'');
+ const field=$('irProxyUrl'),raw=String(field?.value||'').trim().replace(/\/$/,'');
  if(!raw){iranProxyStatus('نشانی خالی است؛ برای پاک‌کردن از دکمه حذف استفاده کن.');return}
  let u;try{u=new URL(raw)}catch(e){iranProxyStatus('نشانی معتبر نیست؛ آدرس کامل HTTPS را وارد کن.');return}
  if(u.protocol!=='https:'||u.search||u.hash){iranProxyStatus('فقط نشانی HTTPS بدون query و fragment پذیرفته می‌شود.');return}
- IRAN_DATA_PROXY_URL=u.origin+u.pathname.replace(/\\/$/,'');
+ IRAN_DATA_PROXY_URL=u.origin+u.pathname.replace(/\/$/,'');
  try{localStorage.setItem('smartTraderIranProxyUrl',IRAN_DATA_PROXY_URL)}catch(e){iranProxyStatus('ذخیره‌سازی مرورگر در دسترس نیست؛ تنظیم فقط تا بستن صفحه باقی می‌ماند.')}
  iranProxyStatus('نشانی واسط ذخیره شد؛ در حال آزمایش سلامت…');
  iranCheckProxyHealth();
