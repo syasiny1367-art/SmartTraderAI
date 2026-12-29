@@ -77,7 +77,7 @@
 <div class="note" id="irIndustryStatus">فهرست همه شاخص‌های صنعتی و زیرصنعتی از TSETMC دریافت می‌شود. بازده نسبی = درصد تغییر صنعت منهای درصد تغییر شاخص کل.</div>
 <div style="overflow-x:auto"><table id="irIndustryTable" style="width:100%;border-collapse:collapse;font-size:11px;min-width:520px"><thead><tr><th style="padding:8px;text-align:right">صنعت / زیرصنعت</th><th>مقدار شاخص</th><th>تغییر روزانه</th><th>اختلاف با شاخص کل</th><th>شناسه شاخص</th></tr></thead><tbody id="irIndustryRows"><tr><td colspan="5" style="padding:10px">هنوز دریافت نشده</td></tr></tbody></table></div>
 <div class="note" id="irMarketValueNote">ارزش بازار ریالی و سهم هر صنعت فقط پس از دریافت فیلدهای قابل‌تأیید ارزش بازار محاسبه می‌شود؛ از روی درصد تغییر شاخص یا ارزش معاملات، ارزش بازار تخمین زده نمی‌شود.</div>
-<div class="top"><h3>دیده‌بان همه نمادهای بازار</h3><button id="iranMarketWatchRefresh" type="button">دریافت فهرست نمادها</button></div><div class="row"><input id="irMarketWatchSearch" placeholder="جست‌وجوی نماد یا نام شرکت" style="flex:1"><select id="irMarketWatchSort"><option value="value">مرتب‌سازی: ارزش معاملات</option><option value="change">درصد تغییر</option><option value="name">نام نماد</option></select></div><div class="note" id="irMarketWatchNote">دیده‌بان تجمیعی TSETMC برای دریافت همه نمادهای بازار؛ در صورت محدودیت شبکه یا IP خارج از ایران، خطای منبع نمایش داده می‌شود.</div><div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;min-width:520px"><thead><tr><th>نماد</th><th>نام شرکت</th><th>آخرین قیمت</th><th>تغییر٪</th><th>حجم</th><th>ارزش معاملات</th></tr></thead><tbody id="irMarketWatchRows"><tr><td colspan="6" style="padding:10px">هنوز دریافت نشده</td></tr></tbody></table></div>
+<div class="top"><h3>دیده‌بان همه نمادهای بازار</h3><button id="iranMarketWatchRefresh" type="button">دریافت فهرست نمادها</button><button id="iranMarketWatchExport" type="button">خروجی CSV</button></div><div class="row"><input id="irMarketWatchSearch" placeholder="جست‌وجوی نماد یا نام شرکت" style="flex:1"><select id="irMarketWatchSort"><option value="value">مرتب‌سازی: ارزش معاملات</option><option value="change">درصد تغییر</option><option value="name">نام نماد</option></select></div><div class="note" id="irMarketWatchNote">دیده‌بان تجمیعی TSETMC برای دریافت همه نمادهای بازار؛ در صورت محدودیت شبکه یا IP خارج از ایران، خطای منبع نمایش داده می‌شود.</div><div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;min-width:520px"><thead><tr><th>نماد</th><th>نام شرکت</th><th>آخرین قیمت</th><th>تغییر٪</th><th>حجم</th><th>ارزش معاملات</th></tr></thead><tbody id="irMarketWatchRows"><tr><td colspan="6" style="padding:10px">هنوز دریافت نشده</td></tr></tbody></table></div>
  <div class="top"><h3>اطلاعیه‌های نماد در TSETMC</h3><button id="iranCodalLoad" type="button">دریافت اطلاعیه‌ها</button></div><div id="irCodalRows" class="note">برای نمایش اطلاعیه‌ها ابتدا نماد را دریافت کن.</div>
 <div class="top"><h3>نرخ ارز و ارزش دلاری بازار</h3><button id="iranFxRefresh" type="button">به‌روزرسانی نرخ‌ها</button></div><div class="metrics"><div class="metric"><span>دلار آزاد تهران · تومان</span><b id="irUsdFree">—</b><small id="irUsdFreeMeta">در انتظار دریافت</small></div><div class="metric"><span>دلار توافقی · تومان</span><b id="irUsdAgreed">—</b><small id="irUsdAgreedMeta">در انتظار دریافت</small></div><div class="metric"><span>ارزش دلاری کل بازار</span><b>در انتظار اتصال ارزش بازار</b></div></div><div class="note" id="irFxNote">منبع نرخ آزاد و نرخ حواله مرکز مبادله: نرخ‌آرا؛ واحد نمایش تومان. نرخ حواله با نرخ اسکناس یکی نیست.</div><div class="top"><h3>تحلیل بنیادی و ارزش‌گذاری سهام</h3><span class="pill" id="irFundState">آماده تحلیل</span></div><div class="note">ارزیابی بر پایه صورت‌های مالی و گزارش‌های کدال است؛ تا دریافت داده معتبر، هیچ نسبت یا امتیاز ساختگی نمایش داده نمی‌شود.</div><div class="row"><input id="irFundSymbol" value="فملی" placeholder="نماد؛ مثل فملی" style="flex:1"><button id="irFundAnalyze" type="button">تحلیل بنیادی نماد</button></div><div class="metrics"><div class="metric"><span>وضعیت بنیادی</span><b id="irFundVerdict">—</b></div><div class="metric"><span>P/E نماد</span><b id="irFundPE">—</b></div><div class="metric"><span>P/E صنعت</span><b id="irFundSectorPE">—</b></div><div class="metric"><span>P/E کل بورس</span><b id="irFundMarketPE">—</b></div><div class="metric"><span>EPS چهار فصل اخیر</span><b id="irFundEPS">—</b></div><div class="metric"><span>ROE</span><b id="irFundROE">—</b></div><div class="metric"><span>حاشیه سود خالص</span><b id="irFundMargin">—</b></div><div class="metric"><span>بدهی به حقوق صاحبان سهام</span><b id="irFundDebt">—</b></div><div class="metric"><span>آخرین DPS</span><b id="irFundDPS">—</b></div><div class="metric"><span>درصد تقسیم سود</span><b id="irFundPayout">—</b></div><div class="metric"><span>رشد فروش دوازده‌ماهه</span><b id="irFundSales">—</b></div><div class="metric"><span>تاریخ آخرین صورت مالی</span><b id="irFundPeriod">—</b></div></div><div class="top"><h3>مقایسه ارزش‌گذاری</h3></div><div class="note" id="irFundCompare">مقایسه P/E سهم با میانه صنعت و کل بورس فقط با داده هم‌دوره انجام می‌شود؛ شرکت‌های زیان‌ده جداگانه مشخص می‌شوند.</div><div class="top"><h3>سوابق سود نقدی</h3></div><div id="irFundDividends" class="note">سوابق DPS، سال مالی، سود مصوب مجمع و درصد تقسیم سود.</div><div class="top"><h3>جمع‌بندی کیفیت بنیادی</h3></div><div id="irFundScore" class="note">امتیاز بر اساس سودآوری، رشد فروش و سود، جریان نقد عملیاتی، بدهی، ثبات سود و ارزش‌گذاری.</div><div class="note">منابع هدف: صورت‌های مالی و گزارش‌های ماهانه کدال، قیمت و ارزش بازار TSETMC. تا اتصال و اعتبارسنجی منبع، مقادیر «ناموجود» باقی می‌مانند.</div></div>
 </section></main><footer class="footer">SmartTraderAI · موتور تحلیل تکنیکال آزمایشی<br>سیگنال‌ها تضمین‌کننده سود نیستند؛ اجرای سفارش خودکار فعال نیست.</footer>
@@ -2123,7 +2123,7 @@ function irRenderMarketWatch(){
   const vals=[x.symbol,x.name,irFmt(x.last),x.change===null?'—':(x.change>0?'+':'')+irFmt(x.change)+'٪',irFmt(x.volume),irFmt(x.value)];
   vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;td.style.cssText='padding:7px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)});
   tr.style.cursor='pointer';tr.title='برای دریافت جزئیات نماد کلیک کن';
-  tr.addEventListener('click',()=>{$('iranSymbol').value=x.symbol;iranLoadQuote().catch(e=>{$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent=e.message})});
+  tr.addEventListener('click',()=>{$('iranSymbol').value=x.symbol;$('irFundSymbol').value=x.symbol;iranLoadQuote().catch(e=>{$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent=e.message})});
   body.append(tr);
  }
 }
@@ -2145,6 +2145,14 @@ async function iranLoadMarketWatch(){
 $('iranMarketWatchRefresh')?.addEventListener('click',iranLoadMarketWatch);
 $('irMarketWatchSearch')?.addEventListener('input',irRenderMarketWatch);
 $('irMarketWatchSort')?.addEventListener('change',irRenderMarketWatch);
+$('iranMarketWatchExport')?.addEventListener('click',()=>{
+ if(!iranMarketWatchRows.length){$('irMarketWatchNote').textContent='ابتدا فهرست نمادها را دریافت کن.';return}
+ const q=irText($('irMarketWatchSearch')?.value||''),rows=iranMarketWatchRows.filter(x=>!q||(x.symbol+' '+x.name).includes(q));
+ const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv='\\uFEFF'+[['نماد','نام شرکت','آخرین قیمت','قیمت پایانی','تغییر درصد','حجم','ارزش معاملات'],...rows.map(x=>[x.symbol,x.name,x.last,x.close,x.change,x.volume,x.value])].map(r=>r.map(esc).join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='SmartTraderAI-Iran-MarketWatch.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+});
 
 async function iranLoadIndices(){
  $('irIndexNote').textContent='در حال دریافت شاخص‌ها از TSETMC…';
@@ -2167,7 +2175,7 @@ async function iranLoadCodal(){
  for(const x of rows){const title=irText(x.title??x.Title??x.titletype??x.Titletype);const key=String(x.tracingNo??x.TracingNo??title);if(title&&!seen.has(key)){seen.add(key);unique.push({title,date:x.publishDate??x.PublishDate??x.date??x.Date??'',url:x.url??x.Url??''})}}
  host.replaceChildren();
  if(!unique.length){host.textContent='اطلاعیه قابل‌نمایشی در پاسخ TSETMC پیدا نشد؛ این به معنی نبود اطلاعیه در کدال نیست.';return}
- unique.slice(0,10).forEach(x=>{const d=document.createElement('div');d.className='detail';d.textContent=x.title+(x.date?' · '+x.date:'');host.append(d)});
+ unique.slice(0,10).forEach(x=>{const d=document.createElement('div');d.className='detail';const label=x.title+(x.date?' · '+x.date:'');if(/^https?:\\/\\//i.test(String(x.url||''))){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;d.append(a)}else d.textContent=label;host.append(d)});
  }catch(e){host.textContent='دریافت اطلاعیه‌ها ناموفق بود: '+e.message+' · برای بررسی قطعی، جست‌وجوی مستقیم کدال لازم است.'}
 }
 $('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catch(e){$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent='داده معتبر دریافت نشد: '+e.message}});
@@ -2226,15 +2234,15 @@ async function iranLoadMarketCap(){
   window.iranMarketCapRial=cap;
   $('irMarketCapRial').textContent=irFmt(cap)+' ریال';
   iranRenderDollarMarketCap();
-  if(note)note.textContent='ارزش بازار از endpoint اختصاصی TSETMC دریافت شد · زمان دریافت: '+new Date().toLocaleString('fa-IR')+' · واحد خام منبع ریال فرض نشده مگر در مستندات پاسخ تأیید شود.';
+  if(note)note.textContent='پاسخ ارزش بازار دریافت شد؛ واحد پولی خام هنوز تأیید نشده است، بنابراین تبدیل دلاری انجام نمی‌شود · زمان دریافت: '+new Date().toLocaleString('fa-IR')+'.';
  }catch(e){$('irMarketCapRial').textContent='ناموجود';$('irMarketCapFree').textContent='—';$('irMarketCapAgreed').textContent='—';if(note)note.textContent='ارزش بازار فعلاً قابل تأیید نیست: '+e.message+'؛ عدد تخمینی نمایش داده نمی‌شود.'}
 }
 function iranRenderDollarMarketCap(){
  const cap=window.iranMarketCapRial,free=Number(($('irUsdFree')?.textContent||'').replace(/[,٬]/g,'')),agreed=Number(($('irUsdAgreed')?.textContent||'').replace(/[,٬]/g,''));
  if(!Number.isFinite(cap)||cap<=0)return;
  // TSETMC monetary values are normally in rials; conversion to toman-based USD requires explicit rial->toman conversion.
- if(Number.isFinite(free)&&free>0)$('irMarketCapFree').textContent=irFmt((cap/10)/free)+' دلار';
- if(Number.isFinite(agreed)&&agreed>0)$('irMarketCapAgreed').textContent=irFmt((cap/10)/agreed)+' دلار';
+ $('irMarketCapFree').textContent='نیازمند تأیید واحد ارزش بازار';
+ $('irMarketCapAgreed').textContent='نیازمند تأیید واحد ارزش بازار';
 }
 async function iranLoadFundamentalSource(){
  const sym=irText($('irFundSymbol')?.value||'');if(!sym)return;
