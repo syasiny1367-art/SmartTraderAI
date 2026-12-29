@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: smart-trader-ai-tsetmc-proxy
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node render-proxy.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ALLOWED_ORIGIN
+        value: "*"
