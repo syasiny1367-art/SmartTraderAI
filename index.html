@@ -62,7 +62,7 @@
 </div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
 <div class="row"><button id="iranDiagRun" type="button">آزمایش اتصال منابع داده</button></div><div class="note" id="iranDiagNote">برای تشخیص دقیق، آزمایش اتصال را اجرا کن؛ وضعیت TSETMC و نرخ ارز جداگانه بررسی می‌شود.</div>
 <div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
-<div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button><button id="iranMarketCapRefresh" type="button">دریافت ارزش بازار</button></div>
+<div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button><button id="iranIndustryExport" type="button">خروجی CSV صنایع</button><button id="iranMarketCapRefresh" type="button">دریافت ارزش بازار</button></div>
 <div class="metrics">
 <div class="metric"><span>تعداد شاخص‌های صنعتی معتبر</span><b id="irIndustryCount">—</b></div>
 <div class="metric"><span>صنایع بهتر از شاخص کل</span><b id="irIndustryOutperform">—</b></div>
@@ -2296,6 +2296,15 @@ $('iranMarketCapRefresh')?.addEventListener('click',iranLoadMarketCap);
 $('iranFundAnalyze')?.addEventListener('click',iranLoadFundamentalSource);
 $('irIndustrySearch')?.addEventListener('input',irRenderIndustries);
 $('irIndustrySort')?.addEventListener('change',irRenderIndustries);
+$('iranIndustryExport')?.addEventListener('click',()=>{
+ if(!iranIndustryRows.length){$('irIndustryStatus').textContent='ابتدا شاخص‌های صنعتی را دریافت کن.';return}
+ const q=irText($('irIndustrySearch')?.value||'').toLowerCase();
+ const rows=iranIndustryRows.filter(x=>x.name.toLowerCase().includes(q));
+ const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv='\\uFEFF'+[['صنعت/زیرصنعت','مقدار شاخص','تغییر روزانه درصد','اختلاف با شاخص کل درصد','شناسه شاخص'],...rows.map(x=>[x.name,x.value,x.change,x.relative,x.code])].map(r=>r.map(esc).join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='SmartTraderAI-Iran-Industry-Ranking.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+});
 
 /* Fundamental panel: never fabricate missing financial data */
 const fundIds=['irFundPE','irFundSectorPE','irFundMarketPE','irFundEPS','irFundROE','irFundMargin','irFundDebt','irFundDPS','irFundPayout','irFundSales','irFundPeriod'];
