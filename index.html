@@ -2252,13 +2252,13 @@ async function iranLoadFundamentalSource(){
    const [raw,quoteRaw]=await Promise.all([irFetch('/Instrument/GetInstrumentInfo/'+code),irFetch('/ClosingPrice/GetClosingPriceInfo/'+code)]);
    const q=quoteRaw?.closingPriceInfo??quoteRaw?.ClosingPriceInfo??quoteRaw;
    const epsHits=irDeepFind(raw,['eps','EPS','estimatedEPS','Eps','earningsPerShare','EarningsPerShare']);
-   const epsHit=epsHits.map(x=>({key:x.key,value:irNum(x.value)})).find(x=>x.value!==null&&x.value!==0)||null;
+   const epsHit=epsHits.map(x=>({key:x.key,value:irNum(x.value)})).find(x=>x.value!==null)||null;
    const eps=epsHit?.value??null,price=irNum(q?.pDrCotVal??q?.lastPrice??q?.last??q?.pClosing);
    const sector=irDeepFind(raw,['cSecVal','CSecVal','sectorCode','sectorName','lSecVal']).map(x=>String(x.value))[0]||null;
    const pe=eps!==null&&eps>0&&price!==null&&price>0?price/eps:null;
    if(eps!==null)$('irFundEPS').textContent=irFmt(eps);
    if(pe!==null)$('irFundPE').textContent=irFmt(pe)+'*';
-   $('irFundVerdict').textContent=eps!==null&&eps<0?'EPS منفی؛ P/E معنادار نیست':pe!==null?'ارزش‌گذاری اولیه؛ نیازمند تأیید دوره EPS':'داده کافی برای P/E نیست';
+   $('irFundVerdict').textContent=eps!==null&&eps<0?'EPS منفی؛ P/E معنادار نیست':eps===0?'EPS صفر؛ P/E معنادار نیست':pe!==null?'ارزش‌گذاری اولیه؛ نیازمند تأیید دوره EPS':'داده کافی برای P/E نیست';
    $('irFundState').textContent=pe!==null?'قیمت و EPS دریافت شد؛ دوره EPS باید در صورت مالی تأیید شود':eps!==null?'EPS دریافت شد؛ قیمت یا EPS برای P/E معتبر کافی نیست':'اطلاعات پایه دریافت شد؛ EPS قابل‌شناسایی نبود';
    $('irFundCompare').textContent='نماد '+sym+' · شناسه '+code+' · گروه/صنعت: '+(sector||'در پاسخ قابل تشخیص نبود')+'. '+(pe!==null?'P/E خام = قیمت آخرین معامله ÷ EPS فیلد '+epsHit.key+' = '+irFmt(pe)+'. این نسبت موقت است و تا تأیید دوره و واحد EPS، P/E قطعی تلقی نمی‌شود.':'P/E محاسبه نشد؛ قیمت و EPS مثبت و قابل‌خواندن هم‌زمان در دسترس نبود.')+' میانه P/E صنعت و کل بورس تا دریافت داده هم‌دوره همچنان ناموجود است.';
    $('irFundScore').textContent='امتیاز بنیادی صادر نشد. قیمت و EPS اولیه بررسی شد، اما برای ارزیابی معتبر باید دوره EPS، صورت سود و زیان، ترازنامه، جریان نقد، DPS و داده هم‌دوره صنعت/بازار تأیید شود.';
@@ -2340,9 +2340,9 @@ async function iranRunFundBatch(){
    const item=todo[i];
    try{
     const raw=await irFetch('/Instrument/GetInstrumentInfo/'+item.code);
-    const hit=irDeepFind(raw,['eps','EPS','estimatedEPS','Eps','earningsPerShare','EarningsPerShare']).map(x=>irNum(x.value)).find(x=>x!==null&&x!==0)??null;
+    const hit=irDeepFind(raw,['eps','EPS','estimatedEPS','Eps','earningsPerShare','EarningsPerShare']).map(x=>irNum(x.value)).find(x=>x!==null)??null;
     const pe=hit!==null&&hit>0&&item.last!==null&&item.last>0?item.last/hit:null;
-    irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps:hit,pe,status:hit===null?'EPS در پاسخ شناخته نشد':hit<0?'EPS منفی؛ P/E ندارد':pe===null?'P/E قابل محاسبه نیست':'P/E موقت؛ دوره EPS تأیید نشده'});
+    irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps:hit,pe,status:hit===null?'EPS در پاسخ شناخته نشد':hit<0?'EPS منفی؛ P/E ندارد':hit===0?'EPS صفر؛ P/E ندارد':pe===null?'P/E قابل محاسبه نیست':'P/E موقت؛ دوره EPS تأیید نشده'});
    }catch(e){irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps:null,pe:null,status:'خطای دریافت: '+String(e.message||e).slice(0,90)})}
    done++;status.textContent='پیشرفت بسته جاری: '+done+' از '+todo.length+' · کل بررسی‌شده: '+irFundBatchResults.length;
    irRenderFundBatch();
@@ -2361,9 +2361,9 @@ $('irFundBatchRetry')?.addEventListener('click',async()=>{
  const source=iranMarketWatchRows.filter(x=>codes.has(x.code));let next=0,done=0;
  async function worker(){while(true){const i=next++;if(i>=source.length)return;const item=source[i];try{
   const raw=await irFetch('/Instrument/GetInstrumentInfo/'+item.code);
-  const eps=irDeepFind(raw,['eps','EPS','estimatedEPS','Eps','earningsPerShare','EarningsPerShare']).map(x=>irNum(x.value)).find(x=>x!==null&&x!==0)??null;
+  const eps=irDeepFind(raw,['eps','EPS','estimatedEPS','Eps','earningsPerShare','EarningsPerShare']).map(x=>irNum(x.value)).find(x=>x!==null)??null;
   const pe=eps!==null&&eps>0&&item.last!==null&&item.last>0?item.last/eps:null;
-  irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps,pe,status:eps===null?'EPS در پاسخ شناخته نشد':eps<0?'EPS منفی؛ P/E ندارد':pe===null?'P/E قابل محاسبه نیست':'P/E موقت؛ دوره EPS تأیید نشده'});
+  irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps,pe,status:eps===null?'EPS در پاسخ شناخته نشد':eps<0?'EPS منفی؛ P/E ندارد':eps===0?'EPS صفر؛ P/E ندارد':pe===null?'P/E قابل محاسبه نیست':'P/E موقت؛ دوره EPS تأیید نشده'});
  }catch(e){irFundBatchResults.push({code:item.code,symbol:item.symbol,price:item.last,eps:null,pe:null,status:'خطای دریافت: '+String(e.message||e).slice(0,90)})}
  done++;$('irFundBatchStatus').textContent='تلاش مجدد: '+done+' از '+source.length;irRenderFundBatch();
  }}
