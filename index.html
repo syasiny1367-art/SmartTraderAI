@@ -60,6 +60,7 @@
 <div class="metric"><span>تغییر روزانه</span><b id="irChange">—</b></div><div class="metric"><span>حجم معاملات</span><b id="irVolume">—</b></div>
 <div class="metric"><span>ارزش معاملات</span><b id="irValue">—</b></div><div class="metric"><span>خالص خرید حقیقی (تخمینی حجمی)</span><b id="irFlow">—</b></div>
 </div><div class="note" id="irQuoteNote">برای شروع، نماد را وارد کن و دریافت اطلاعات را بزن.</div>
+<div class="row"><button id="iranDiagRun" type="button">آزمایش اتصال منابع داده</button></div><div class="note" id="iranDiagNote">برای تشخیص دقیق، آزمایش اتصال را اجرا کن؛ وضعیت TSETMC و نرخ ارز جداگانه بررسی می‌شود.</div>
 <div class="top"><h3>شاخص‌های بازار</h3><button id="iranIndexLoad" type="button">به‌روزرسانی شاخص‌ها</button></div><div class="metrics"><div class="metric"><span>شاخص کل</span><b id="irIndexAll">—</b></div><div class="metric"><span>شاخص هم‌وزن</span><b id="irIndexEqual">—</b></div></div><div class="note" id="irIndexNote">هنوز داده شاخص دریافت نشده است.</div>
 <div class="top"><h3>رصد همه صنایع بورس و مقایسه با شاخص کل</h3><button id="iranIndustriesRefresh" type="button">دریافت همه شاخص‌های صنعتی</button><button id="iranMarketCapRefresh" type="button">دریافت ارزش بازار</button></div>
 <div class="metrics">
@@ -2044,26 +2045,32 @@ updateSignalAlertUI();
 
 /* Iran market data: TSETMC public endpoints, defensive parsing */
 let iranInstrumentCode=null,iranSymbolResolved='';
-const IRAN_API='https://cdn.tsetmc.com/api';
+const IRAN_API_HOSTS=['https://cdn.tsetmc.com/api','https://cdn10.tsetmc.com/api'];
 const irNum=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const irFmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
 function irText(v){return String(v??'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').trim()}
 async function irFetch(path){
- const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),15000):null;
- try{
-  const res=await fetch(IRAN_API+path,{...(ctl?{signal:ctl.signal}:{}),cache:'no-store',headers:{Accept:'application/json'}});
-  if(!res.ok)throw Error('HTTP '+res.status+' از TSETMC');
-  const type=res.headers.get('content-type')||'';
-  if(type&&!/json/i.test(type))throw Error('پاسخ TSETMC JSON نیست ('+type+')');
-  return await res.json();
- }catch(e){
-  if(e?.name==='AbortError')throw Error('مهلت پاسخ TSETMC تمام شد؛ اتصال یا سرویس کند است.');
-  if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e?.message||''))){
-   const local=location.protocol==='file:';
-   throw Error('مرورگر نتوانست پاسخ TSETMC را بخواند؛ '+(local?'برنامه از فایل محلی (file://) اجرا شده و احتمال محدودیت CORS برای مبدأ محلی زیاد است.':'احتمال محدودیت CORS، قطع اینترنت یا مسدودشدن سرویس وجود دارد.')+'؛ خطای خام: '+(e.message||'network error'));
-  }
-  throw e;
- }finally{if(t)clearTimeout(t)}
+ const errors=[];
+ for(const base of IRAN_API_HOSTS){
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),10000):null;
+  try{
+   const res=await fetch(base+path,{...(ctl?{signal:ctl.signal}:{}),cache:'no-store',headers:{Accept:'application/json'}});
+   if(!res.ok)throw Error('HTTP '+res.status+' از '+new URL(base).hostname);
+   const type=res.headers.get('content-type')||'';
+   if(type&&!/json/i.test(type))throw Error('پاسخ JSON نیست ('+type+') از '+new URL(base).hostname);
+   const data=await res.json();
+   if(data===null||typeof data!=='object')throw Error('ساختار پاسخ نامعتبر از '+new URL(base).hostname);
+   window.iranLastApiHost=base;
+   return data;
+  }catch(e){
+   if(e?.name==='AbortError')errors.push('مهلت پاسخ '+new URL(base).hostname+' تمام شد');
+   else if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(String(e?.message||'')))errors.push('عدم دسترسی مرورگر به '+new URL(base).hostname+' (احتمال CORS یا محدودیت شبکه)');
+   else errors.push(e.message||String(e));
+  }finally{if(t)clearTimeout(t)}
+ }
+ const local=location.protocol==='file:';
+ const context=local?' فایل با مبدأ محلی file:// اجرا شده است.':'';
+ throw Error('هر دو درگاه TSETMC ناموفق بودند.'+context+' جزئیات: '+errors.join('؛ ')+'. اگر پاسخ 403/303 باشد، احتمال محدودیت جغرافیایی/شبکه وجود دارد و به پراکسی مجاز با خروجی ایران نیاز است.');
 }
 function irFindObjects(root,predicate,out=[]){if(!root||typeof root!=='object')return out;if(Array.isArray(root)){for(const v of root)irFindObjects(v,predicate,out)}else{if(predicate(root))out.push(root);for(const v of Object.values(root))if(v&&typeof v==='object')irFindObjects(v,predicate,out)}return out}
 async function iranResolveSymbol(symbol){
@@ -2125,6 +2132,30 @@ async function iranLoadCodal(){
  }catch(e){host.textContent='دریافت اطلاعیه‌ها ناموفق بود: '+e.message+' · برای بررسی قطعی، جست‌وجوی مستقیم کدال لازم است.'}
 }
 $('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catch(e){$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent='داده معتبر دریافت نشد: '+e.message}});
+async function iranRunDiagnostics(){
+ const out=$('iranDiagNote');if(!out)return;
+ out.textContent='در حال آزمایش اتصال TSETMC و نرخ‌آرا…';
+ const lines=[];
+ try{
+  const raw=await irFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent('فولاد'));
+  const rows=irFindObjects(raw,x=>x.insCode!==undefined||x.insCode2!==undefined);
+  if(!rows.length)throw Error('پاسخ دریافت شد اما جست‌وجوی نماد فولاد نتیجه قابل‌شناسایی نداشت.');
+  lines.push('TSETMC: موفق · '+rows.length+' رکورد جست‌وجو · درگاه: '+(window.iranLastApiHost||'نامشخص'));
+ }catch(e){lines.push('TSETMC: ناموفق · '+e.message)}
+ try{
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),10000):null;
+  try{
+   const res=await fetch(IR_FX_BASE+'usd.json',{...(ctl?{signal:ctl.signal}:{}),cache:'no-store'});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const d=await res.json(),x=d.item||d,price=Number(x.price),unit=String(x.unit||'').toUpperCase();
+   if(!Number.isFinite(price)||price<=0||unit!=='IRT')throw Error('پاسخ نرخ نامعتبر یا واحد غیرتومان');
+   lines.push('نرخ‌آرا: موفق · قیمت دریافت شد · واحد تومان');
+  }finally{if(t)clearTimeout(t)}
+ }catch(e){lines.push('نرخ‌آرا: ناموفق · '+(e?.name==='AbortError'?'مهلت پاسخ تمام شد':e.message))}
+ out.textContent=lines.join(' | ')+' · زمان آزمایش: '+new Date().toLocaleString('fa-IR');
+ $('iranState').textContent=lines.every(x=>x.includes('موفق'))?'منابع داده در دسترس‌اند':'برخی منابع متصل نیستند';
+}
+$('iranDiagRun')?.addEventListener('click',iranRunDiagnostics);
 $('iranIndexLoad')?.addEventListener('click',iranLoadIndices);
 $('iranCodalLoad')?.addEventListener('click',iranLoadCodal);
 
