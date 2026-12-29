@@ -2206,7 +2206,7 @@ async function iranRunDiagnostics(){
  $('iranState').textContent=lines.every(x=>x.includes('موفق'))?'همه آزمون‌ها موفق':'برخی آزمون‌ها ناموفق‌اند';
 }
 $('iranDiagRun')?.addEventListener('click',iranRunDiagnostics);
-$('iranIndexLoad')?.addEventListener('click',iranLoadIndices);
+$('iranIndexLoad')?.addEventListener('click',()=>{iranLoadIndices();iranLoadAllIndustries()});
 $('iranCodalLoad')?.addEventListener('click',iranLoadCodal);
 
 
