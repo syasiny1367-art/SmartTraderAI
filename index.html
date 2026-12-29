@@ -2234,7 +2234,8 @@ async function iranLoadAllIndustries(){
   $('irIndustryLag').textContent=ranked.length?ranked[ranked.length-1].name:'ناموجود';
   $('irIndustryStamp').textContent=new Date().toLocaleString('fa-IR');
   irRenderIndustries();
-  iranLoadMarketCap();\n  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه';
+  iranLoadMarketCap();
+  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه';
   if($('irIndexNote'))$('irIndexNote').textContent='شاخص کل: '+irFmt(main?.value)+' · تغییر شاخص کل: '+irPct(main?.change)+' · هم‌وزن: '+irFmt(equal?.value)+' · زمان دریافت: '+new Date().toLocaleString('fa-IR');
  }catch(e){if(status)status.textContent='دریافت شاخص‌های صنعتی ناموفق: '+e.message+' · داده قبلی پاک نشد.'}
 }
