@@ -2118,7 +2118,7 @@ function irRenderMarketWatch(){
  rows.sort((a,b)=>sort==='name'?a.symbol.localeCompare(b.symbol,'fa'):sort==='change'?(b.change??-Infinity)-(a.change??-Infinity):(b.value??-Infinity)-(a.value??-Infinity));
  body.replaceChildren();
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent=iranMarketWatchRows.length?'موردی با این جست‌وجو پیدا نشد.':'داده‌ای برای نمایش دریافت نشده است.';tr.append(td);body.append(tr);return}
- for(const x of rows.slice(0,500)){
+ for(const x of rows){
   const tr=document.createElement('tr');
   const vals=[x.symbol,x.name,irFmt(x.last),x.change===null?'—':(x.change>0?'+':'')+irFmt(x.change)+'٪',irFmt(x.volume),irFmt(x.value)];
   vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;td.style.cssText='padding:7px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)});
@@ -2139,7 +2139,7 @@ async function iranLoadMarketWatch(){
   iranMarketWatchRows=list.map(x=>({code:String(x.insCode??x.insCode2??''),symbol:irText(x.lVal18AFC??x.symbol??x.lVal30??''),name:irText(x.lVal30??x.instrumentName??''),last:irNum(x.pDrCotVal??x.lastPrice??x.pClosing),close:irNum(x.pClosing??x.closePrice),yesterday:irNum(x.priceYesterday??x.yesterdayPrice),volume:irNum(x.qTotTran5J??x.volume),value:irNum(x.qTotCap??x.value)})).filter(x=>x.code&&x.symbol&&!seen.has(x.code)&&seen.add(x.code)).map(x=>({...x,change:x.close!==null&&x.yesterday!==null&&x.yesterday!==0?(x.close-x.yesterday)/x.yesterday*100:null}));
   if(!iranMarketWatchRows.length)throw Error('پاسخ دریافت شد اما ساختار ردیف‌های دیده‌بان قابل‌تشخیص نبود.');
   irRenderMarketWatch();
-  if(note)note.textContent='دریافت '+iranMarketWatchRows.length+' نماد از دیده‌بان تجمیعی TSETMC · '+new Date().toLocaleString('fa-IR')+' · حداکثر ۵۰۰ ردیف نخست نمایش داده می‌شود؛ جست‌وجو روی کل داده دریافت‌شده انجام می‌شود.';
+  if(note)note.textContent='دریافت '+iranMarketWatchRows.length+' نماد از دیده‌بان تجمیعی TSETMC · همه ردیف‌های دریافتی در جدول نمایش داده می‌شوند · '+new Date().toLocaleString('fa-IR');
  }catch(e){if(note)note.textContent='دیده‌بان کل بازار دریافت نشد: '+e.message+' · اگر خطای 403/303 یا CORS باشد، احتمال محدودیت جغرافیایی/شبکه وجود دارد؛ داده ساختگی نمایش داده نمی‌شود.'}
 }
 $('iranMarketWatchRefresh')?.addEventListener('click',iranLoadMarketWatch);
