@@ -2175,7 +2175,7 @@ async function iranLoadCodal(){
  for(const x of rows){const title=irText(x.title??x.Title??x.titletype??x.Titletype);const key=String(x.tracingNo??x.TracingNo??title);if(title&&!seen.has(key)){seen.add(key);unique.push({title,date:x.publishDate??x.PublishDate??x.date??x.Date??'',url:x.url??x.Url??''})}}
  host.replaceChildren();
  if(!unique.length){host.textContent='اطلاعیه قابل‌نمایشی در پاسخ TSETMC پیدا نشد؛ این به معنی نبود اطلاعیه در کدال نیست.';return}
- unique.slice(0,10).forEach(x=>{const d=document.createElement('div');d.className='detail';const label=x.title+(x.date?' · '+x.date:'');if(/^https?:\\/\\//i.test(String(x.url||''))){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;d.append(a)}else d.textContent=label;host.append(d)});
+ unique.slice(0,10).forEach(x=>{const d=document.createElement('div');d.className='detail';const label=x.title+(x.date?' · '+x.date:'');if(String(x.url||'').startsWith('https://')||String(x.url||'').startsWith('http://')){const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;d.append(a)}else d.textContent=label;host.append(d)});
  }catch(e){host.textContent='دریافت اطلاعیه‌ها ناموفق بود: '+e.message+' · برای بررسی قطعی، جست‌وجوی مستقیم کدال لازم است.'}
 }
 $('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catch(e){$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent='داده معتبر دریافت نشد: '+e.message}});
