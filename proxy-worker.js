@@ -16,19 +16,27 @@ export default {
     const requestUrl = new URL(request.url);
     if (requestUrl.pathname === "/health") return new Response(JSON.stringify({service:"Smart Trader AI TSETMC proxy",status:"ready",upstreams:UPSTREAMS.length}),{status:200,headers:{...headers,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
     const path = requestUrl.searchParams.get("path") || "";
-    if (!path.startsWith("/") || path.startsWith("//") || path.length > 1500 ||
-        !/^\/[A-Za-z0-9_./%?=&,\[\]-]+$/.test(path) || path.includes("..") ||
-        /(?:^|[?&])(?:url|host|proxy)=/i.test(path)) return new Response("Invalid TSETMC API path",{status:400,headers});
+    // URLSearchParams has already decoded the path parameter. Reject
+    // encoded, ambiguous or traversal-like paths instead of letting the upstream normalize them.
+    if (!path.startsWith("/") || path.startsWith("//") || path.includes("//") ||
+        path.length > 1500 || path.includes("..") || path.includes("%") ||
+        path.includes("\\") || path.includes("#") ||
+        !/^\/[A-Za-z0-9_./?=&,\[\]-]+$/.test(path) ||
+        /(?:^|[?&])(?:url|host|proxy)=/i.test(path)) {
+      return new Response("Invalid TSETMC API path",{status:400,headers});
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),12000);
     try {
       let lastStatus=502;
       for (const base of UPSTREAMS) {
         try {
-          const upstream=await fetch(base+path,{method:"GET",headers:{"Accept":"application/json"},signal:controller.signal});
+          const upstream=await fetch(base+path,{method:"GET",redirect:"error",headers:{"Accept":"application/json"},signal:controller.signal});
           if (!upstream.ok) {lastStatus=upstream.status;continue;}
           const type=upstream.headers.get("content-type")||"";
           if (type && !/json/i.test(type)) return new Response("Upstream did not return JSON",{status:502,headers});
+          const contentLength=Number(upstream.headers.get("content-length")||0);
+          if (contentLength>5000000) return new Response("Upstream response too large",{status:502,headers});
           const body=await upstream.text();
           if (body.length>5000000) return new Response("Upstream response too large",{status:502,headers});
           return new Response(body,{status:200,headers:{...headers,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
