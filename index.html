@@ -2215,7 +2215,8 @@ async function iranRunDiagnostics(){
   catch(e){return j.label+': ناموفق · '+e.message}
  }));
  lines.push(...fx);
- const origin='مبدأ اجرا: '+location.protocol+' · وضعیت اینترنت: '+(navigator.onLine?'متصل':'آفلاین')+' · آخرین درگاه موفق TSETMC: '+(window.iranLastApiHost||'هیچ‌کدام');
+ const proxyState=IRAN_DATA_PROXY_URL.trim()?'واسط HTTPS: تنظیم شده':'واسط HTTPS: هنوز تنظیم نشده؛ درخواست مستقیم فعال است';
+ const origin='مبدأ اجرا: '+location.protocol+' · وضعیت اینترنت: '+(navigator.onLine?'متصل':'آفلاین')+' · '+proxyState+' · آخرین درگاه موفق TSETMC: '+(window.iranLastApiHost||'هیچ‌کدام');
  out.textContent=lines.join(' | ')+' | '+origin+' · زمان آزمایش: '+new Date().toLocaleString('fa-IR');
  $('iranState').textContent=lines.every(x=>x.includes('موفق'))?'همه آزمون‌ها موفق':'برخی آزمون‌ها ناموفق‌اند';
 }
