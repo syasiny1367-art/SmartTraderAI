@@ -73,7 +73,7 @@
 <div class="metric"><span>ارزش دلاری با دلار توافقی</span><b id="irMarketCapAgreed">—</b></div>
 <div class="metric"><span>تاریخ و ساعت داده شاخص‌ها</span><b id="irIndustryStamp">—</b></div>
 </div>
-<div class="row"><input id="irIndustrySearch" placeholder="جست‌وجوی صنعت؛ مثل بانک، فلزات، خودرو" style="flex:1"><select id="irIndustrySort"><option value="change">مرتب‌سازی: بازده روزانه</option><option value="name">نام صنعت</option><option value="value">مقدار شاخص</option></select></div>
+<div class="row"><input id="irIndustrySearch" placeholder="جست‌وجوی صنعت؛ مثل بانک، فلزات، خودرو" style="flex:1"><select id="irIndustrySort"><option value="change">مرتب‌سازی: بازده روزانه</option><option value="relative">عملکرد بهتر نسبت به شاخص کل</option><option value="name">نام صنعت</option><option value="value">مقدار شاخص</option></select></div>
 <div class="note" id="irIndustryStatus">فهرست همه شاخص‌های صنعتی و زیرصنعتی از TSETMC دریافت می‌شود. بازده نسبی = درصد تغییر صنعت منهای درصد تغییر شاخص کل.</div>
 <div style="overflow-x:auto"><table id="irIndustryTable" style="width:100%;border-collapse:collapse;font-size:11px;min-width:520px"><thead><tr><th style="padding:8px;text-align:right">صنعت / زیرصنعت</th><th>مقدار شاخص</th><th>تغییر روزانه</th><th>اختلاف با شاخص کل</th><th>شناسه شاخص</th></tr></thead><tbody id="irIndustryRows"><tr><td colspan="5" style="padding:10px">هنوز دریافت نشده</td></tr></tbody></table></div>
 <div class="note" id="irMarketValueNote">ارزش بازار ریالی و سهم هر صنعت فقط پس از دریافت فیلدهای قابل‌تأیید ارزش بازار محاسبه می‌شود؛ از روی درصد تغییر شاخص یا ارزش معاملات، ارزش بازار تخمین زده نمی‌شود.</div>
@@ -2217,7 +2217,7 @@ const irPct=v=>v===null?'—':(Number(v)>0?'+':'')+irFmt(v)+'٪';
 function irRenderIndustries(){
  const q=irText($('irIndustrySearch')?.value||'').toLowerCase(),sort=$('irIndustrySort')?.value||'change';
  let rows=iranIndustryRows.filter(x=>x.name.toLowerCase().includes(q));
- rows.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'fa'):sort==='value'?(b.value??-Infinity)-(a.value??-Infinity):(b.change??-Infinity)-(a.change??-Infinity));
+ rows.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'fa'):sort==='value'?(b.value??-Infinity)-(a.value??-Infinity):sort==='relative'?(b.relative??-Infinity)-(a.relative??-Infinity):(b.change??-Infinity)-(a.change??-Infinity));
  const body=$('irIndustryRows');if(!body)return;body.replaceChildren();
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.style.padding='10px';td.textContent='شاخص صنعتی معتبر برای این جست‌وجو پیدا نشد.';tr.append(td);body.append(tr);return}
  for(const x of rows){const tr=document.createElement('tr');for(const val of [x.name,irFmt(x.value),irPct(x.change),irPct(x.relative),x.code||'—']){const td=document.createElement('td');td.textContent=val;td.style.cssText='padding:8px;border-top:1px solid var(--line);text-align:center;white-space:nowrap';tr.append(td)}body.append(tr)}
@@ -2280,12 +2280,14 @@ async function iranLoadAllIndustries(){
   const outperform=iranIndustryRows.filter(x=>x.relative!==null&&x.relative>0).length;
   $('irIndustryOutperform').textContent=iranIndustryRows.some(x=>x.relative!==null)?irFmt(outperform):'ناموجود';
   const ranked=iranIndustryRows.filter(x=>x.change!==null).sort((a,b)=>b.change-a.change);
+  const up=iranIndustryRows.filter(x=>x.change!==null&&x.change>0).length,down=iranIndustryRows.filter(x=>x.change!==null&&x.change<0).length;
+  const breadth=' · صنایع مثبت: '+up+' · صنایع منفی: '+down;
   $('irIndustryLeader').textContent=ranked[0]?.name||'ناموجود';
   $('irIndustryLag').textContent=ranked.length?ranked[ranked.length-1].name:'ناموجود';
   $('irIndustryStamp').textContent=new Date().toLocaleString('fa-IR');
   irRenderIndustries();
   iranLoadMarketCap();
-  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه';
+  if(status)status.textContent='دریافت '+iranIndustryRows.length+' شاخص صنعتی/زیرصنعتی از '+norm.length+' رکورد قابل‌خواندن · بازده نسبی بر مبنای درصد تغییر روزانه'+breadth;
   if($('irIndexNote'))$('irIndexNote').textContent='شاخص کل: '+irFmt(main?.value)+' · تغییر شاخص کل: '+irPct(main?.change)+' · هم‌وزن: '+irFmt(equal?.value)+' · زمان دریافت: '+new Date().toLocaleString('fa-IR');
  }catch(e){if(status)status.textContent='دریافت شاخص‌های صنعتی ناموفق: '+e.message+' · داده قبلی پاک نشد.'}
 }
