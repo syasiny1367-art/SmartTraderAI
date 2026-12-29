@@ -2134,26 +2134,29 @@ async function iranLoadCodal(){
 $('iranLoad')?.addEventListener('click',async()=>{try{await iranLoadQuote()}catch(e){$('iranState').textContent='خطای دریافت';$('irQuoteNote').textContent='داده معتبر دریافت نشد: '+e.message}});
 async function iranRunDiagnostics(){
  const out=$('iranDiagNote');if(!out)return;
- out.textContent='در حال آزمایش اتصال TSETMC و نرخ‌آرا…';
+ out.textContent='در حال آزمایش جست‌وجوی نماد، قیمت، شاخص و نرخ ارز…';
  const lines=[];
  try{
-  const raw=await irFetch('/Instrument/GetInstrumentSearch/'+encodeURIComponent('فولاد'));
-  const rows=irFindObjects(raw,x=>x.insCode!==undefined||x.insCode2!==undefined);
-  if(!rows.length)throw Error('پاسخ دریافت شد اما جست‌وجوی نماد فولاد نتیجه قابل‌شناسایی نداشت.');
-  lines.push('TSETMC: موفق · '+rows.length+' رکورد جست‌وجو · درگاه: '+(window.iranLastApiHost||'نامشخص'));
- }catch(e){lines.push('TSETMC: ناموفق · '+e.message)}
+  const code=await iranResolveSymbol('فولاد');
+  const q=await irFetch('/ClosingPrice/GetClosingPriceInfo/'+code);
+  const x=q?.closingPriceInfo??q?.ClosingPriceInfo??q;
+  const price=irNum(x?.pDrCotVal??x?.lastPrice??x?.last??x?.pClosing);
+  if(price===null)throw Error('جست‌وجوی نماد موفق بود اما فیلد قیمت قابل‌خواندن نیست.');
+  lines.push('TSETMC نماد/قیمت: موفق · فولاد · شناسه '+code+' · قیمت '+irFmt(price));
+ }catch(e){lines.push('TSETMC نماد/قیمت: ناموفق · '+e.message)}
  try{
-  const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),10000):null;
-  try{
-   const res=await fetch(IR_FX_BASE+'usd.json',{...(ctl?{signal:ctl.signal}:{}),cache:'no-store'});
-   if(!res.ok)throw Error('HTTP '+res.status);
-   const d=await res.json(),x=d.item||d,price=Number(x.price),unit=String(x.unit||'').toUpperCase();
-   if(!Number.isFinite(price)||price<=0||unit!=='IRT')throw Error('پاسخ نرخ نامعتبر یا واحد غیرتومان');
-   lines.push('نرخ‌آرا: موفق · قیمت دریافت شد · واحد تومان');
-  }finally{if(t)clearTimeout(t)}
- }catch(e){lines.push('نرخ‌آرا: ناموفق · '+(e?.name==='AbortError'?'مهلت پاسخ تمام شد':e.message))}
+  const raw=await irFetch('/Index/GetIndexB1LastAll/All/1');
+  const rows=irFindObjects(raw,x=>(x.lVal18AFC!==undefined||x.lVal30!==undefined||x.indexName!==undefined||x.name!==undefined)&&(x.xNivInuClMOM!==undefined||x.xDrNivJIdx004!==undefined||x.indexValue!==undefined||x.lastValue!==undefined));
+  if(!rows.length)throw Error('پاسخ دریافت شد ولی رکورد شاخص قابل‌شناسایی نیست.');
+  lines.push('TSETMC شاخص‌ها: موفق · '+rows.length+' رکورد · '+(window.iranLastApiHost||'درگاه نامشخص'));
+ }catch(e){lines.push('TSETMC شاخص‌ها: ناموفق · '+e.message)}
+ const fx=await Promise.all([{id:'usd',label:'دلار آزاد'},{id:'usd-exchange-centre',label:'حواله مرکز مبادله'}].map(async j=>{
+  try{const x=await iranFetchFxRecord(j.id);return j.label+': موفق · '+irFmt(x.price)+' تومان'}
+  catch(e){return j.label+': ناموفق · '+e.message}
+ }));
+ lines.push(...fx);
  out.textContent=lines.join(' | ')+' · زمان آزمایش: '+new Date().toLocaleString('fa-IR');
- $('iranState').textContent=lines.every(x=>x.includes('موفق'))?'منابع داده در دسترس‌اند':'برخی منابع متصل نیستند';
+ $('iranState').textContent=lines.every(x=>x.includes('موفق'))?'همه آزمون‌ها موفق':'برخی آزمون‌ها ناموفق‌اند';
 }
 $('iranDiagRun')?.addEventListener('click',iranRunDiagnostics);
 $('iranIndexLoad')?.addEventListener('click',iranLoadIndices);
@@ -2251,25 +2254,41 @@ function resetIranFundamentalPanel(sym){$('irFundState').textContent='داده �
 // Single click handler above performs the fundamental-source request; no duplicate reset handler.
 resetIranFundamentalPanel('فملی');
 
-/* FX rates from NerkhAra; reject stale or non-IRT values */
+/* FX rates from NerkhAra; validate unit and timestamp consistently in refresh and diagnostics. */
 const IR_FX_BASE='https://nerkhara.com/api/v1/latest/';
+function irParseFxTime(stamp){
+ if(!stamp)return NaN;
+ const s=String(stamp);
+ return Date.parse(/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(s)?s:s+'Z');
+}
+async function iranFetchFxRecord(id){
+ const ctl=typeof AbortController!=='undefined'?new AbortController():null,t=ctl?setTimeout(()=>ctl.abort(),10000):null;
+ try{
+  const res=await fetch(IR_FX_BASE+id+'.json',{...(ctl?{signal:ctl.signal}:{}),cache:'no-store'});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const d=await res.json(),x=d.item||d,price=Number(x.price),unit=String(x.unit||'').toUpperCase(),stamp=x.updated_utc||d.generated_utc||'';
+  if(!Number.isFinite(price)||price<=0)throw Error('قیمت نامعتبر');
+  if(unit!=='IRT')throw Error('واحد پاسخ تومان (IRT) نیست');
+  const ms=irParseFxTime(stamp),age=Date.now()-ms;
+  if(!Number.isFinite(ms)||age<0||age>45*60*1000||x.stale===true)throw Error('زمان داده نامعتبر یا قدیمی‌تر از ۴۵ دقیقه است');
+  return {price,stamp};
+ }finally{if(t)clearTimeout(t)}
+}
 async function iranLoadFx(){
  const jobs=[{id:'usd',value:'irUsdFree',meta:'irUsdFreeMeta',label:'دلار آزاد'},{id:'usd-exchange-centre',value:'irUsdAgreed',meta:'irUsdAgreedMeta',label:'حواله مرکز مبادله'}];
  const note=$('irFxNote');if(note)note.textContent='در حال دریافت نرخ‌ها…';
  const results=await Promise.all(jobs.map(async j=>{
   try{
-   const res=await fetch(IR_FX_BASE+j.id+'.json',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);
-   const d=await res.json(),x=d.item||d,price=Number(x.price),unit=String(x.unit||'').toUpperCase(),stamp=x.updated_utc||d.generated_utc||'';
-   if(!Number.isFinite(price)||price<=0||unit!=='IRT')throw Error('قیمت یا واحد نامعتبر');
-   const age=Date.now()-Date.parse(stamp+'Z');if(!stamp||!Number.isFinite(age)||age<0||age>45*60*1000||x.stale===true)throw Error('داده قدیمی است');
-   $(j.value).textContent=price.toLocaleString('fa-IR',{maximumFractionDigits:0});
-   $(j.meta).textContent='به‌روزرسانی: '+new Date(stamp+'Z').toLocaleString('fa-IR')+' · تومان';
+   const x=await iranFetchFxRecord(j.id);
+   $(j.value).textContent=x.price.toLocaleString('fa-IR',{maximumFractionDigits:0});
+   $(j.meta).textContent='به‌روزرسانی: '+new Date(irParseFxTime(x.stamp)).toLocaleString('fa-IR')+' · تومان';
    return true;
-  }catch(e){$(j.value).textContent='ناموجود';$(j.meta).textContent='خطا: '+e.message;return false}
+  }catch(e){$(j.value).textContent='ناموجود';$(j.meta).textContent='خطا: '+(e?.name==='AbortError'?'مهلت پاسخ تمام شد':e.message);return false}
  }));
  const n=results.filter(Boolean).length;
- if(note)note.textContent='وضعیت: '+n+' از ۲ نرخ دریافت شد. نرخ دوم، حواله مرکز مبادله است و نباید با نرخ اسکناس یا بازار آزاد یکی گرفته شود. منبع نرخ‌آرا؛ به‌روزرسانی تقریبی هر ۱۰ دقیقه.';
+ if(note)note.textContent='وضعیت: '+n+' از ۲ نرخ دریافت شد. نرخ دوم حواله مرکز مبادله است، نه نرخ اسکناس. فقط داده تازه با واحد تومان نمایش داده می‌شود.';
  const state=$('iranState');if(state)state.textContent=n===2?'نرخ‌های ارز به‌روز شد':n===1?'یک نرخ دریافت شد':'خطای دریافت نرخ ارز';
+ iranRenderDollarMarketCap();
 }
 $('iranFxRefresh')?.addEventListener('click',iranLoadFx);
 setTimeout(iranLoadFx,1800);
