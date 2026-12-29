@@ -2189,7 +2189,8 @@ async function iranLoadMarketWatch(){
   if(!iranMarketWatchRows.length)throw Error('پاسخ دریافت شد اما ساختار ردیف‌های دیده‌بان قابل‌تشخیص نبود.');
   iranMarketWatchLastSuccessAt=Date.now();
   irRenderMarketWatch();
-  if(note)note.textContent='دریافت موفق '+iranMarketWatchRows.length+' نماد یکتا از TSETMC · زمان: '+new Date(iranMarketWatchLastSuccessAt).toLocaleString('fa-IR')+' · مقادیر فاقد داده با — نمایش داده می‌شوند.';
+  const priced=iranMarketWatchRows.filter(x=>x.last!==null).length,valued=iranMarketWatchRows.filter(x=>x.value!==null).length,changed=iranMarketWatchRows.filter(x=>x.change!==null);const positive=changed.filter(x=>x.change>0).length,negative=changed.filter(x=>x.change<0).length,flat=changed.filter(x=>x.change===0).length;
+  if(note)note.textContent='دریافت موفق '+iranMarketWatchRows.length+' نماد یکتا · قیمت موجود '+priced+' · ارزش معاملات موجود '+valued+' · مثبت '+positive+' / منفی '+negative+' / بدون تغییر '+flat+' · زمان: '+new Date(iranMarketWatchLastSuccessAt).toLocaleString('fa-IR')+'.';
  }catch(e){
   const msg=e?.message||String(e);window.iranLastDataError={area:'دیده‌بان نمادها',message:msg,at:new Date().toISOString()};
   if(iranMarketWatchRows.length){
