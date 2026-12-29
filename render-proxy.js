@@ -20,10 +20,16 @@ function cors(origin) {
   };
 }
 function validPath(path) {
-  return typeof path === "string" && path.startsWith("/") && !path.startsWith("//") &&
-    !path.includes("//") && path.length <= 1500 && !/[.%\\#]/.test(path) &&
-    /^\/[A-Za-z0-9_./?=&,\[\]-]+$/.test(path) &&
-    !/(?:^|[?&])(?:url|host|proxy)=/i.test(path);
+  if (typeof path !== "string" || !path.startsWith("/") || path.length > 4500) return false;
+  let decoded;
+  try { decoded = decodeURIComponent(path); } catch { return false; }
+  if (!decoded.startsWith("/") || decoded.startsWith("//") || decoded.includes("//") ||
+      decoded.includes("\\") || decoded.includes("#") ||
+      decoded.split("/").some(part => part === "." || part === "..") ||
+      /[\u0000-\u001f\u007f]/.test(decoded)) return false;
+  if (!/^\/[\p{L}\p{N}_./?=&,\[\]-]+$/u.test(decoded)) return false;
+  if (/(?:^|[?&])(?:url|host|proxy)=/i.test(decoded)) return false;
+  return true;
 }
 const server = http.createServer(async (req, res) => {
   const headers = cors(req.headers.origin || "");
@@ -40,13 +46,14 @@ const server = http.createServer(async (req, res) => {
   }
   const path = url.searchParams.get("path") || "";
   if (!validPath(path)) return send(400, "Invalid TSETMC API path");
+  const safePath = decodeURIComponent(path);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   let lastStatus = 502;
   try {
     for (const base of UPSTREAMS) {
       try {
-        const upstream = await fetch(base + path, {
+        const upstream = await fetch(base + safePath, {
           method: "GET", redirect: "error", signal: controller.signal,
           headers: { Accept: "application/json" }
         });
